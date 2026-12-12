@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, applyPatch, DEMO_STORY } from './api'
+import { buildBookmarklet } from './dwsdBookmarklet'
 
 /* ---------- constants ---------- */
 
@@ -14,7 +15,7 @@ const STEPS = [
 ]
 const PROGRAMS = {
   snap: { name: 'SNAP food replacement', icon: 'cart', tint: 'bg-emerald-100 text-emerald-700' },
-  dte: { name: 'DTE outage credit', icon: 'bolt', tint: 'bg-amber-100 text-amber-700' },
+  dte: { name: 'DTE outage credit', icon: 'bolt', tint: 'bg-amber-100 text-amber-700', note: 'Automatic if you have a smart meter. With an older meter you may have to ask DTE for it (call 800-477-4747).' },
   dwsd: { name: 'DWSD sewer backup claim', icon: 'drop', tint: 'bg-sky-100 text-sky-700' },
   cdbg_dr: { name: 'Private sewer repair', icon: 'wrench', tint: 'bg-violet-100 text-violet-700' },
   housing: { name: 'Emergency housing', icon: 'home', tint: 'bg-rose-100 text-rose-700' },
@@ -678,6 +679,7 @@ function ProgramCard({ r, text, check, submitted, checked, setChecked, defaultOp
               {r.deadline && (
                 <div><p className="text-xs font-medium text-stone-500">Deadline</p><p className="font-semibold">{fmtDate(r.deadline)}</p></div>
               )}
+              {p.note && <p className="rounded-lg bg-amber-50 p-2.5 text-amber-900">{p.note}</p>}
               <div className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 text-stone-500" /><span className="font-medium">{r.contact}</span></div>
               <div className="rounded-xl bg-white p-3 ring-1 ring-stone-200">
                 {check ? (
@@ -959,7 +961,7 @@ function Handoff({ claim, photos, edit, sync, setStep, copied, setCopied, notify
 
       <ol className="space-y-5">
         {claim.dte_letter && (
-          <HandoffStep n={1} title="Ask DTE for an outage letter" sub="Proof for SNAP. Send it from your DTE account or call 800-477-4747.">
+          <HandoffStep n={1} title="Optional: ask DTE for an outage letter" sub="Your DTE credit is automatic with a smart meter, so there's nothing to submit. The letter is extra proof for SNAP. Send it from your DTE account or call 800-477-4747.">
             <ul><CopyRow id="dte_letter" label="DTE letter" value={claim.dte_letter} multiline {...rowProps} /></ul>
           </HandoffStep>
         )}
@@ -973,6 +975,7 @@ function Handoff({ claim, photos, edit, sync, setStep, copied, setCopied, notify
               action={<a href={FORMS[form].url} target="_blank" rel="noreferrer" className={primary}>Open {FORMS[form].portal}<Icon name="external" className="h-4 w-4" /></a>}
               progress={ids.length ? { done, total: ids.length } : null}
             >
+              {form === 'dwsd' && <DwsdAutofill fields={fields} notify={notify} />}
               <ul className="divide-y divide-stone-100">
                 {fields.map(f => <CopyRow key={f.key} id={`${form}:${f.key}`} label={f.label} value={f.value} {...rowProps} />)}
                 {form === 'snap' && claim.facts?.food_items?.length > 0 && (
@@ -1021,5 +1024,44 @@ function HandoffStep({ n, title, sub, action, progress, children }) {
       </div>
       {children}
     </li>
+  )
+}
+
+function DwsdAutofill({ fields, notify }) {
+  const ref = useRef(null)
+  const { href, count } = useMemo(() => buildBookmarklet(fields), [fields])
+  // React blocks javascript: URLs in JSX, so the bookmarklet href is set on the DOM node directly
+  useEffect(() => ref.current?.setAttribute('href', href), [href])
+  const copyCode = async () => {
+    await navigator.clipboard.writeText(href)
+    notify('Copied autofill code')
+  }
+  return (
+    <div className="border-b border-stone-100 bg-teal-50/60 p-5">
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 font-bold text-teal-900"><Icon name="sparkle" className="h-4 w-4" />Fill the DWSD form for me</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-700">
+            <li>Drag the button to your bookmarks bar.</li>
+            <li>Open the DWSD claim form and click the bookmark.</li>
+            <li>Check every field, add your photos, then press Submit yourself.</li>
+          </ol>
+          <p className="mt-2 text-xs text-stone-500">It fills {count} field{count === 1 ? '' : 's'} on the form and never presses Submit. If something doesn't fill, use the copy buttons below.</p>
+          <p className="mt-1 text-xs font-semibold text-amber-800">Demo: this is Denise's sample data. Don't press Submit on the real form.</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <a
+            ref={ref}
+            draggable="true"
+            onClick={e => (e.preventDefault(), notify('Drag this button to your bookmarks bar'))}
+            className={cx(primary, 'cursor-grab active:cursor-grabbing')}
+            title="Drag me to your bookmarks bar"
+          >
+            <Icon name="sparkle" className="h-4 w-4" />Fill DWSD form
+          </a>
+          <button onClick={copyCode} className={cx(ghost, 'text-sm')}><Icon name="copy" className="h-4 w-4" />Copy code</button>
+        </div>
+      </div>
+    </div>
   )
 }
