@@ -16,7 +16,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import pipeline
-from backend.models import FieldState, Program, ProgramResult, ProgramStatus, Urgency
+from backend.models import Facts, FieldState, Program, ProgramResult, ProgramStatus, Urgency
 
 
 @dataclass
@@ -146,3 +146,14 @@ def test_fill_forms_happy_path():
     assert forms["snap"][0].state == FieldState.filled
     assert cards["snap"] == "You likely qualify for food replacement."
     assert dte_letter == "Dear DTE Energy..."
+
+
+def test_skipping_every_question_ends_the_loop():
+    facts = Facts()  # nothing known: every gap question is missing
+    question = pipeline.next_question_for(facts)
+    asked = []
+    while question and len(asked) < 10:
+        asked.append(question)
+        facts, question = pipeline.answer(facts, question, None)
+    assert question is None
+    assert len(asked) == len(set(asked))  # no question repeats

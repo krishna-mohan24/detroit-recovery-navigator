@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, applyPatch, DEMO_STORY } from './api'
 import { buildBookmarklet } from './dwsdBookmarklet'
+import { snapCallScript } from './snapCallScript'
 
 /* ---------- constants ---------- */
 
@@ -9,9 +10,8 @@ const STEPS = [
   { name: 'Questions', hint: 'Fill a few gaps' },
   { name: 'Proof', hint: 'Add photos' },
   { name: 'Your plan', hint: 'Help you can get' },
-  { name: 'Forms', hint: 'Pre-filled for you' },
-  { name: 'Review', hint: 'Check and edit' },
-  { name: 'Submit', hint: 'Copy and send' },
+  { name: 'Check', hint: 'Fix only what needs you' },
+  { name: 'Finish', hint: 'One click or one call' },
 ]
 const PROGRAMS = {
   snap: { name: 'SNAP food replacement', icon: 'cart', tint: 'bg-emerald-100 text-emerald-700' },
@@ -188,7 +188,7 @@ export default function App() {
     notify.t = setTimeout(() => setToast(null), 1800)
   }
   if (!started) return <Welcome onStart={() => setStarted(true)} />
-  const Screen = [Story, Questions, Uploads, Plan, Forms, Review, Handoff][step]
+  const Screen = [Story, Questions, Uploads, Plan, Check, Finish][step]
   const props = { claim, setStep, load, edit, sync, busy, photos, setPhotos, checked, setChecked, copied, setCopied, notify }
 
   return (
@@ -333,7 +333,7 @@ function Story({ load, busy, photos, setPhotos }) {
   const submit = () => load(api.intake(story, fridge?.url.split(',')[1]), 1)
   return (
     <section>
-      <ScreenHeader eyebrow="Step 1 of 7" title="What happened in the storm?">
+      <ScreenHeader eyebrow="Step 1 of 6" title="What happened in the storm?">
         Tell us in your own words. We'll find the help you can get and fill in the forms for you.
       </ScreenHeader>
 
@@ -431,7 +431,7 @@ function Questions({ claim, load, busy, setStep }) {
 
   return (
     <section>
-      <ScreenHeader eyebrow="Step 2 of 7" title="A few quick questions">Answer what you can. Skip anything you don't know yet.</ScreenHeader>
+      <ScreenHeader eyebrow="Step 2 of 6" title="A few quick questions">Answer what you can. Skip anything you don't know yet.</ScreenHeader>
 
       {understood.length > 0 && (
         <div className="mb-5">
@@ -503,7 +503,7 @@ function Uploads({ claim, photos, setPhotos, edit, sync, load, busy, setStep }) 
   }
   return (
     <section>
-      <ScreenHeader eyebrow="Step 3 of 7" title="Add your proof">Photos make your claim stronger. You can skip this and add them later.</ScreenHeader>
+      <ScreenHeader eyebrow="Step 3 of 6" title="Add your proof">Photos make your claim stronger. You can skip this and add them later.</ScreenHeader>
 
       <div className={cx(card, 'mb-5 flex items-center gap-5 p-5')}>
         <Ring value={claim.readiness ?? 0} />
@@ -566,7 +566,7 @@ function Plan({ claim, load, busy, setStep, checked, setChecked }) {
   if (!claim.rules?.length)
     return (
       <section>
-        <ScreenHeader eyebrow="Step 4 of 7" title="Your plan" />
+        <ScreenHeader eyebrow="Step 4 of 6" title="Your plan" />
         <button className={primary} disabled={busy} onClick={() => load(api.plan(claim))}>{busy ? <><Spinner />Building…</> : 'Build my plan'}</button>
       </section>
     )
@@ -581,7 +581,7 @@ function Plan({ claim, load, busy, setStep, checked, setChecked }) {
 
   return (
     <section>
-      <ScreenHeader eyebrow="Step 4 of 7" title="Here's the help you can get">These are estimates, not approvals. Always confirm with the agency.</ScreenHeader>
+      <ScreenHeader eyebrow="Step 4 of 6" title="Here's the help you can get">These are estimates, not approvals. Always confirm with the agency.</ScreenHeader>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Stat label="Programs you likely qualify for" value={rules.filter(r => r.status === 'likely').length} tint="text-teal-800" />
@@ -618,7 +618,7 @@ function Plan({ claim, load, busy, setStep, checked, setChecked }) {
       )}
 
       <Footer onBack={() => setStep(2)}>
-        <button className={primary} onClick={() => setStep(4)}>See my forms<Icon name="chevron" className="h-4 w-4" /></button>
+        <button className={primary} onClick={() => setStep(4)}>Check what we filled<Icon name="chevron" className="h-4 w-4" /></button>
       </Footer>
     </section>
   )
@@ -754,55 +754,43 @@ function FormTabs({ claim, form, setForm }) {
   )
 }
 
-function Forms({ claim, setStep }) {
-  const keys = formKeys(claim)
-  const [form, setForm] = useState(keys[0])
-  if (!keys.length) return <section><ScreenHeader eyebrow="Step 5 of 7" title="No forms needed" /></section>
-  const fields = claim.forms[form]
-  const counts = Object.fromEntries(Object.keys(FIELD).map(s => [s, fields.filter(f => f.state === s).length]))
+function CheckField({ f, form, edit, sync }) {
+  // Filled fields stay collapsed until she chooses to edit them (SPEC § User flow, step 5)
+  const [open, setOpen] = useState(f.state !== 'filled')
+  const id = `${form}-${f.key}`
+  const body = value => ({ field: { form, key: f.key, value } })
+  if (!open)
+    return (
+      <div className={cx(card, 'flex items-center gap-3 p-4')}>
+        <span className={cx('h-2.5 w-2.5 shrink-0 rounded-full', FIELD.filled.dot)} aria-hidden="true" />
+        <div className="min-w-0 flex-1"><p className="text-xs text-stone-500">{f.label}</p><p className="truncate font-medium">{f.value}</p></div>
+        <button onClick={() => setOpen(true)} aria-label={`Edit ${f.label}`} className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold text-teal-700 hover:bg-teal-50', focusRing)}><Icon name="pen" className="h-3.5 w-3.5" />Edit</button>
+      </div>
+    )
   return (
-    <section>
-      <ScreenHeader eyebrow="Step 5 of 7" title="We filled in your forms">We used your story and answers. Green is done, yellow needs a quick check, red is still missing.</ScreenHeader>
-      <FormTabs {...{ claim, form, setForm }} />
-
-      <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        {Object.entries(FIELD).map(([s, v]) => (
-          <span key={s} className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium', v.cls)}><span className={cx('h-2 w-2 rounded-full', v.dot)} />{counts[s]} {v.label.toLowerCase()}</span>
-        ))}
+    <div className={cx(card, 'p-4 transition focus-within:ring-2 focus-within:ring-teal-600')}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-semibold text-stone-700">{f.label}</label>
+        <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', FIELD[f.state]?.cls)}>{FIELD[f.state]?.label}</span>
       </div>
-
-      <div className={cx(card, 'divide-y divide-stone-100')}>
-        {fields.map(f => (
-          <div key={f.key} className="flex items-start gap-3 px-5 py-3.5">
-            <span className={cx('mt-2 h-2.5 w-2.5 shrink-0 rounded-full', FIELD[f.state]?.dot)} aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm text-stone-500">{f.label}</p>
-              <p className={cx('font-medium', !f.value && 'italic text-stone-400')}>{f.value || 'Not filled yet'}</p>
-            </div>
-            <span className={cx('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold', FIELD[f.state]?.cls)}>{FIELD[f.state]?.label}</span>
-          </div>
-        ))}
-      </div>
-      {form === 'snap' && <FoodList claim={claim} />}
-
-      <Footer onBack={() => setStep(3)}>
-        <button className={primary} onClick={() => setStep(5)}><Icon name="pen" className="h-4 w-4" />{counts.missing + counts.needs_review ? `Review ${counts.missing + counts.needs_review} items` : 'Review'}</button>
-      </Footer>
-    </section>
+      <input id={id} value={f.value ?? ''} onChange={e => edit(body(e.target.value))} onBlur={e => sync(body(e.target.value))} placeholder="Type here" className={inputCls} />
+    </div>
   )
 }
 
-function Review({ claim, edit, sync, setStep }) {
+function Check({ claim, edit, sync, setStep }) {
   const keys = formKeys(claim)
   const [form, setForm] = useState(keys[0])
   const [filter, setFilter] = useState('todo')
-  if (!keys.length) return <section><ScreenHeader eyebrow="Step 6 of 7" title="Nothing to review" /></section>
+  // Freeze which fields need attention per tab, so a field doesn't vanish while she types into it
+  const todoKeys = useMemo(() => new Set((claim.forms?.[form] ?? []).filter(f => f.state !== 'filled').map(f => f.key)), [form]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!keys.length) return <section><ScreenHeader eyebrow="Step 5 of 6" title="Nothing to check" /></section>
   const all = claim.forms[form]
-  const todo = all.filter(f => f.state !== 'filled')
+  const todo = all.filter(f => todoKeys.has(f.key))
   const shown = filter === 'todo' ? todo : all
   return (
     <section>
-      <ScreenHeader eyebrow="Step 6 of 7" title="Check and fix your answers">Nothing is sent until you submit it yourself on the official site.</ScreenHeader>
+      <ScreenHeader eyebrow="Step 5 of 6" title="Check what we filled">We filled these in from your story. Fix only what needs you. Nothing is sent until you submit it yourself.</ScreenHeader>
       <FormTabs {...{ claim, form, setForm }} />
 
       <div className="mb-4 inline-flex rounded-xl bg-stone-200/70 p-1" role="radiogroup" aria-label="Show fields">
@@ -819,25 +807,13 @@ function Review({ claim, edit, sync, setStep }) {
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {shown.map(f => {
-            const id = `${form}-${f.key}`
-            const body = value => ({ field: { form, key: f.key, value } })
-            return (
-              <div key={f.key} className={cx(card, 'p-4 transition focus-within:ring-2 focus-within:ring-teal-600')}>
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <label htmlFor={id} className="text-sm font-semibold text-stone-700">{f.label}</label>
-                  <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', FIELD[f.state]?.cls)}>{FIELD[f.state]?.label}</span>
-                </div>
-                <input id={id} value={f.value ?? ''} onChange={e => edit(body(e.target.value))} onBlur={e => sync(body(e.target.value))} placeholder="Type here" className={inputCls} />
-              </div>
-            )
-          })}
+          {shown.map(f => <CheckField key={f.key} {...{ f, form, edit, sync }} />)}
         </div>
       )}
       {form === 'snap' && <FoodList claim={claim} editable edit={edit} sync={sync} />}
 
-      <Footer onBack={() => setStep(4)}>
-        <button className={primary} onClick={() => setStep(6)}>I'm ready to submit<Icon name="chevron" className="h-4 w-4" /></button>
+      <Footer onBack={() => setStep(3)}>
+        <button className={primary} onClick={() => setStep(5)}>Looks right, let's finish<Icon name="chevron" className="h-4 w-4" /></button>
       </Footer>
     </section>
   )
@@ -953,7 +929,7 @@ function CopyRow({ id, label, value, copied, setCopied, notify, multiline }) {
   )
 }
 
-function Handoff({ claim, photos, edit, sync, setStep, copied, setCopied, notify }) {
+function Finish({ claim, photos, edit, sync, setStep, copied, setCopied, notify }) {
   const submitted = claim.status === 'submitted'
   const toggle = () => {
     const body = { status: submitted ? 'ready' : 'submitted' }
@@ -976,35 +952,52 @@ function Handoff({ claim, photos, edit, sync, setStep, copied, setCopied, notify
           </div>
         </div>
       ) : (
-        <ScreenHeader eyebrow="Step 7 of 7" title="Copy, then submit yourself">Open the official site, sign in, and paste each answer. We never ask for your password and never press Submit for you.</ScreenHeader>
+        <ScreenHeader eyebrow="Step 6 of 6" title="One click or one call each">We did the paperwork. You finish each one yourself: we never ask for your password and never press Submit for you.</ScreenHeader>
       )}
 
       <ol className="space-y-5">
-        {claim.dte_letter && (
-          <HandoffStep n={1} title="Optional: ask DTE for an outage letter" sub="Your DTE credit is automatic with a smart meter, so there's nothing to submit. The letter is extra proof for SNAP. Send it from your DTE account or call 800-477-4747.">
-            <ul><CopyRow id="dte_letter" label="DTE letter" value={claim.dte_letter} multiline {...rowProps} /></ul>
-          </HandoffStep>
-        )}
         {formKeys(claim).map((form, i) => {
           const fields = claim.forms[form]
           const ids = fields.filter(f => f.value).map(f => `${form}:${f.key}`)
           const done = ids.filter(id => copied[id]).length
+          const snap = form === 'snap'
           return (
             <HandoffStep
-              key={form} n={i + (claim.dte_letter ? 2 : 1)} title={FORMS[form].name} sub={FORMS[form].note}
-              action={<a href={FORMS[form].url} target="_blank" rel="noreferrer" className={primary}>Open {FORMS[form].portal}<Icon name="external" className="h-4 w-4" /></a>}
-              progress={ids.length ? { done, total: ids.length } : null}
+              key={form} n={i + 1} title={FORMS[form].name}
+              sub={snap ? 'Easiest: call and read the script below. No login needed.' : 'Easiest: let the autofill fill the form, check it, then press Submit yourself.'}
+              action={snap ? <a href="tel:+18444643447" className={primary}><Icon name="phone" className="h-4 w-4" />Call 844-464-3447</a> : null}
             >
-              {form === 'dwsd' && <DwsdAutofill fields={fields} notify={notify} />}
-              <ul className="divide-y divide-stone-100">
-                {fields.map(f => <CopyRow key={f.key} id={`${form}:${f.key}`} label={f.label} value={f.value} {...rowProps} />)}
-                {form === 'snap' && claim.facts?.food_items?.length > 0 && (
-                  <CopyRow id="snap:food_list" label="Itemized food list" value={foodText(claim.facts.food_items)} multiline {...rowProps} />
-                )}
-              </ul>
+              {snap ? <SnapCallScript claim={claim} {...rowProps} /> : <DwsdAutofill fields={fields} notify={notify} />}
+              <details className="group">
+                <summary className={cx('flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold text-stone-600 hover:bg-stone-50', focusRing)}>
+                  <Icon name="chevron" className="h-4 w-4 transition group-open:rotate-90" />
+                  {snap ? 'Or apply on MI Bridges and copy each answer' : 'Or fill the form by hand with copy buttons'}
+                  {ids.length > 0 && <span className="ml-auto text-xs font-medium text-stone-500">{done}/{ids.length} copied</span>}
+                </summary>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 px-5 py-3 text-sm text-stone-600">
+                  <span>{FORMS[form].note}</span>
+                  <a href={FORMS[form].url} target="_blank" rel="noreferrer" className={cx(ghost, 'text-sm')}>Open {FORMS[form].portal}<Icon name="external" className="h-4 w-4" /></a>
+                </div>
+                <ul className="divide-y divide-stone-100 border-t border-stone-100">
+                  {fields.map(f => <CopyRow key={f.key} id={`${form}:${f.key}`} label={f.label} value={f.value} {...rowProps} />)}
+                  {snap && claim.facts?.food_items?.length > 0 && (
+                    <CopyRow id="snap:food_list" label="Itemized food list" value={foodText(claim.facts.food_items)} multiline {...rowProps} />
+                  )}
+                </ul>
+              </details>
             </HandoffStep>
           )
         })}
+        <HandoffStep n={formKeys(claim).length + 1} title="DTE outage credit: nothing to do" sub="With a smart meter the credit comes on its own in 1 to 2 bills. With an older meter, call 800-477-4747 to ask for it.">
+          {claim.dte_letter && (
+            <details className="group">
+              <summary className={cx('flex cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold text-stone-600 hover:bg-stone-50', focusRing)}>
+                <Icon name="chevron" className="h-4 w-4 transition group-open:rotate-90" />Optional: ask DTE for an outage letter (extra proof for SNAP)
+              </summary>
+              <ul className="border-t border-stone-100"><CopyRow id="dte_letter" label="DTE letter" value={claim.dte_letter} multiline {...rowProps} /></ul>
+            </details>
+          )}
+        </HandoffStep>
       </ol>
 
       {!submitted && (
@@ -1020,7 +1013,7 @@ function Handoff({ claim, photos, edit, sync, setStep, copied, setCopied, notify
         </div>
       )}
 
-      <Footer onBack={() => setStep(5)} />
+      <Footer onBack={() => setStep(4)} />
     </section>
   )
 }
@@ -1082,6 +1075,18 @@ function DwsdAutofill({ fields, notify }) {
           <button onClick={copyCode} className={cx(ghost, 'text-sm')}><Icon name="copy" className="h-4 w-4" />Copy code</button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function SnapCallScript({ claim, copied, setCopied, notify }) {
+  const script = snapCallScript(claim)
+  return (
+    <div className="border-b border-stone-100 bg-teal-50/60 p-5">
+      <p className="flex items-center gap-2 font-bold text-teal-900"><Icon name="phone" className="h-4 w-4" />What to say when they answer</p>
+      <p className="mt-2 rounded-xl bg-white p-4 text-lg leading-relaxed text-stone-800 ring-1 ring-teal-600/15">{script}</p>
+      <p className="mt-2 text-xs text-stone-500">Read it out loud. Have your food list and outage proof nearby. They may ask you to sign a form.</p>
+      <ul className="mt-2 overflow-hidden rounded-xl bg-white ring-1 ring-stone-200"><CopyRow id="snap:call_script" label="Call script" value={script} {...{ copied, setCopied, notify }} /></ul>
     </div>
   )
 }
