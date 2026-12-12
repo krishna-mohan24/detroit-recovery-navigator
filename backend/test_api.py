@@ -1,12 +1,16 @@
 import pytest
 
 
-def test_intake_returns_denise_claim_under_a_fresh_id(client, demo):
+def test_intake_returns_denise_facts_and_first_question_under_a_fresh_id(client, demo):
     r = client.post("/api/intake", json={"story": "Denise story", "image": None, "lang": "en"})
     assert r.status_code == 200
     body = r.json()
     assert body["id"] != demo["id"]
-    assert {**body, "id": demo["id"]} == demo
+    assert body["facts"] == demo["facts"]  # no key: pipeline falls back to Denise's facts
+    assert body["next_question"] == "What is your home address?"
+    assert body["rules"] == [] and body["cards"] == {}  # built by /api/plan
+    assert [f["key"] for f in body["forms"]["snap"]] == [f["key"] for f in demo["forms"]["snap"]]
+    assert {f["state"] for fields in body["forms"].values() for f in fields} == {"missing"}
 
 
 def test_status_reports_keys_model_and_today(client, monkeypatch):
@@ -56,7 +60,9 @@ def snap_fields(response):
 
 
 def test_patch_field_edits_the_value_state_and_readiness(client):
-    url = f"/api/claim/{new_claim(client)}"
+    cid = new_claim(client)
+    client.post("/api/plan", json={"claim_id": cid})
+    url = f"/api/claim/{cid}"
     edit = lambda value: client.patch(url, json={"field": {"form": "snap", "key": "outage_proof", "value": value}})
     r = edit("Yes")
     assert (snap_fields(r)["outage_proof"]["value"], snap_fields(r)["outage_proof"]["state"]) == ("Yes", "filled")
@@ -84,7 +90,11 @@ def test_plan_recomputes_rules_from_the_current_facts(client):
 
 
 def test_plan_for_denise_matches_the_fixture(client, demo):
-    plan = client.post("/api/plan", json={"claim_id": new_claim(client)}).json()
+    cid = new_claim(client)
+    question = True
+    while question:  # skip every gap question
+        question = client.post("/api/answer", json={"claim_id": cid, "answer": None}).json()["next_question"]
+    plan = client.post("/api/plan", json={"claim_id": cid}).json()
     assert {**plan, "id": demo["id"]} == demo
 
 

@@ -20,3 +20,10 @@ def client():
     main.app.dependency_overrides[main.today] = lambda: DENISE_TODAY
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_api_keys(monkeypatch):
+    # main.py loads .env; tests must use the demo fallbacks, never paid live calls
+    for key in ("ANTHROPIC_API_KEY", "TAVILY_API_KEY"):
+        monkeypatch.delenv(key, raising=False)

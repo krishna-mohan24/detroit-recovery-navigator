@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import json
 import os
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -20,7 +21,7 @@ from anthropic import Anthropic
 from tavily import TavilyClient
 
 from backend import demo_data
-from backend.models import Facts, FormField, LiveCheck, Program, ProgramResult, ProgramStatus
+from backend.models import Facts, FieldState, FormField, LiveCheck, Program, ProgramResult, ProgramStatus
 
 CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")
 
@@ -61,10 +62,11 @@ def _tool_call(
     response = client.messages.create(
         model=model,
         max_tokens=4096,
-        system=system,
+        system=f"{system}\n\nAlways answer by calling the {tool_name} tool exactly once.",
         messages=[{"role": "user", "content": content}],
         tools=[{"name": tool_name, "description": tool_name, "input_schema": tool_schema}],
-        tool_choice={"type": "tool", "name": tool_name},
+        # Sonnet 5.5 rejects forced tool_choice ("tool"/"any") with a 400; auto + the instruction above, checked below
+        tool_choice={"type": "auto", "disable_parallel_tool_use": True},
     )
     for block in response.content:
         if block.type == "tool_use" and block.name == tool_name:
@@ -80,17 +82,21 @@ def _decode_image(image_b64: str) -> tuple[str, str]:
     return "image/jpeg", image_b64
 
 
-def next_question_for(facts: Facts) -> str | None:
-    """Returns the next missing gap question, in the fixed priority order, or None."""
-    if not facts.address:
-        return GAP_QUESTIONS[0][1]
-    if facts.gets_snap and not facts.snap_case_number:
-        return GAP_QUESTIONS[1][1]
-    if not facts.outage_start or not facts.power_restored:
-        return GAP_QUESTIONS[2][1]
-    if facts.basement_flooding and not facts.dwsd_sr_number:
-        return GAP_QUESTIONS[3][1]
-    return None
+def next_question_for(facts: Facts, after: str | None = None) -> str | None:
+    """Returns the next missing gap question, in the fixed priority order, or None.
+
+    `after` is the question just answered or skipped: only later questions are asked,
+    so a skip (or an answer we couldn't parse) never repeats the same question.
+    """
+    missing = {
+        "address": not facts.address,
+        "snap_case_number": bool(facts.gets_snap and not facts.snap_case_number),
+        "outage_window": not facts.outage_start or not facts.power_restored,
+        "dwsd_sr_number": bool(facts.basement_flooding and not facts.dwsd_sr_number),
+    }
+    texts = [q for _, q in GAP_QUESTIONS]
+    start = texts.index(after) + 1 if after in texts else 0
+    return next((q for key, q in GAP_QUESTIONS[start:] if missing[key]), None)
 
 
 def intake(story: str, image_b64: str | None = None) -> tuple[Facts, str | None]:
@@ -124,7 +130,11 @@ def intake(story: str, image_b64: str | None = None) -> tuple[Facts, str | None]
         f"Today is {datetime.now(timezone.utc).date().isoformat()}. "
         "Extract structured facts about a Detroit storm-recovery resident from their story. "
         "Only fill fields you have real evidence for; leave the rest null. "
-        "Compute outage_hours from outage_start/power_restored if both are given."
+        "Compute outage_hours from outage_start/power_restored if both are given. "
+        "Turn relative times ('5 days ago', 'after about 4 days', 'the same night') into ISO datetimes "
+        "using today's date; if no time of day is given, use 20:00. "
+        "storm_scale: 'major' when they describe a big or major storm that hit many people, "
+        "'local' when only their street or home lost power, otherwise null."
     )
     try:
         tool_input = _tool_call(
@@ -139,10 +149,10 @@ def intake(story: str, image_b64: str | None = None) -> tuple[Facts, str | None]
     return facts, next_question_for(facts)
 
 
-def answer(facts: Facts, question: str, answer_text: str) -> tuple[Facts, str | None]:
-    """Merges one gap-question answer into facts. A blank answer counts as skipped."""
+def answer(facts: Facts, question: str, answer_text: str | None) -> tuple[Facts, str | None]:
+    """Merges one gap-question answer into facts. A blank or None answer counts as skipped."""
     updated = facts.model_copy(deep=True)
-    stripped = answer_text.strip()
+    stripped = (answer_text or "").strip()
 
     if stripped:
         if question == GAP_QUESTIONS[0][1]:
@@ -178,7 +188,7 @@ def answer(facts: Facts, question: str, answer_text: str) -> tuple[Facts, str | 
         elif question == GAP_QUESTIONS[3][1]:
             updated.dwsd_sr_number = stripped
 
-    return updated, next_question_for(updated)
+    return updated, next_question_for(updated, after=question)
 
 
 def _search_one(program: str, result: ProgramResult) -> tuple[str, dict | None]:
@@ -312,19 +322,30 @@ def fill_forms(
         "Detroit disaster-aid app. Never promise approval - use 'likely', 'maybe', or 'confirm with the agency'. "
         "Never change the eligibility, deadline, or dollar amounts given to you; only describe them."
     )
+    skeleton = demo_data.get_demo_forms()
+    fields_spec = {k: [{"key": f.key, "label": f.label} for f in v] for k, v in skeleton.items()}
     content = (
         f"Facts: {facts.model_dump_json()}\n\n"
-        f"Program results: {[r.model_dump_json() for r in results]}"
+        f"Program results: {[r.model_dump_json() for r in results]}\n\n"
+        f"Use exactly these form fields, same keys and order: {json.dumps(fields_spec)}"
     )
     try:
         tool_input = _tool_call(
             system=system, content=content, tool_name="fill_forms", tool_schema=schema
         )
-        forms = {
-            key: [FormField.model_validate(f) for f in fields]
-            for key, fields in tool_input["forms"].items()
-        }
-        cards = dict(tool_input["cards"])
+        # Without a strict schema the model may return nested objects as JSON strings
+        as_obj = lambda v: json.loads(v) if isinstance(v, str) else (v or {})
+        raw = as_obj(tool_input["forms"])
+        forms = {}
+        for name, base in skeleton.items():
+            got = {f.get("key"): f for f in as_obj(raw.get(name, [])) or []}
+            forms[name] = []
+            for b in base:  # keep the contract's keys: the frontend edits, scores and autofills by key
+                g = got.get(b.key) or {}
+                value = None if g.get("value") in (None, "") else str(g["value"])
+                state = g.get("state") if value else FieldState.missing
+                forms[name].append(FormField(key=b.key, label=b.label, value=value, state=state or FieldState.needs_review))
+        cards = dict(as_obj(tool_input["cards"]))
         dte_letter = tool_input["dte_letter"]
     except Exception:
         return demo_data.get_demo_forms(), demo_data.get_demo_cards(), demo_data.get_demo_dte_letter()
