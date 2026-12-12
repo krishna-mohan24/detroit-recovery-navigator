@@ -28,7 +28,7 @@ Use this story as the sample input and the expected-output check.
 | Housing | Renter |
 | Displaced | No |
 
-**Expected result:** SNAP likely, deadline in 5 days (urgent). DTE credit likely, 1 day of credit, automatic. DWSD claim likely, deadline in 40 days. Sewer repair: not eligible (renter, landlord can apply). Housing: not needed.
+**Expected result:** SNAP likely, deadline in 5 days (soon). DTE credit likely, 1 day of credit, automatic. DWSD claim likely, deadline in 40 days. Sewer repair: not eligible (renter, landlord can apply). Housing: not needed.
 
 ## User flow
 
