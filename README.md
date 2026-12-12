@@ -4,6 +4,11 @@
 
 Built for the **Ready for Anything** track at Claude Community × Tavily Build Day (Dec 12, 2026).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <img src="assets/pipeline-light.svg" alt="Pipeline: story and photo, gap questions, rules engine, live Tavily verify, pre-filled forms, handoff">
+</picture>
+
 ## The problem
 
 Aid after a storm is spread across agencies, each with its own form, proof and clock:

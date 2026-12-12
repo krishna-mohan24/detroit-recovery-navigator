@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 240" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <rect width="1320" height="240" rx="16" fill="#1a1a19"/>
+
+  <text x="660" y="42" text-anchor="middle" font-size="22" font-weight="700" fill="#ffffff">One story in, a tracked claim out</text>
+  <text x="660" y="64" text-anchor="middle" font-size="13" fill="#c3c2b7">Detroit Recovery Navigator</text>
+
+  <defs>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#383835"/>
+    </marker>
+  </defs>
+
+  <!-- connectors -->
+  <line x1="146" y1="130" x2="294" y2="130" stroke="#383835" stroke-width="2" marker-end="url(#arrow-dark)"/>
+  <line x1="366" y1="130" x2="514" y2="130" stroke="#383835" stroke-width="2" marker-end="url(#arrow-dark)"/>
+  <line x1="586" y1="130" x2="734" y2="130" stroke="#383835" stroke-width="2" marker-end="url(#arrow-dark)"/>
+  <line x1="806" y1="130" x2="954" y2="130" stroke="#383835" stroke-width="2" marker-end="url(#arrow-dark)"/>
+  <line x1="1026" y1="130" x2="1174" y2="130" stroke="#383835" stroke-width="2" marker-end="url(#arrow-dark)"/>
+
+  <!-- 1 Story -->
+  <g>
+    <circle cx="110" cy="130" r="36" fill="#3987e5"/>
+    <text x="110" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">1</text>
+    <text x="110" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Story + photo</text>
+    <text x="110" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">Her words, one upload</text>
+  </g>
+
+  <!-- 2 Gap questions -->
+  <g>
+    <circle cx="330" cy="130" r="36" fill="#d95926"/>
+    <text x="330" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">2</text>
+    <text x="330" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Gap questions</text>
+    <text x="330" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">One at a time, skippable</text>
+  </g>
+
+  <!-- 3 Rules engine -->
+  <g>
+    <circle cx="550" cy="130" r="36" fill="#199e70"/>
+    <text x="550" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">3</text>
+    <text x="550" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Rules engine</text>
+    <text x="550" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">Eligibility</text>
+  </g>
+
+  <!-- 4 Tavily verify -->
+  <g>
+    <circle cx="770" cy="130" r="36" fill="#c98500"/>
+    <text x="770" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">4</text>
+    <text x="770" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Live verify</text>
+    <text x="770" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">Tavily, official sources</text>
+  </g>
+
+  <!-- 5 Forms -->
+  <g>
+    <circle cx="990" cy="130" r="36" fill="#d55181"/>
+    <text x="990" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">5</text>
+    <text x="990" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Pre-filled forms</text>
+    <text x="990" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">SNAP, then DWSD</text>
+  </g>
+
+  <!-- 6 Handoff -->
+  <g>
+    <circle cx="1210" cy="130" r="36" fill="#008300"/>
+    <text x="1210" y="141" text-anchor="middle" font-size="28" font-weight="700" fill="#ffffff">6</text>
+    <text x="1210" y="196" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Handoff</text>
+    <text x="1210" y="216" text-anchor="middle" font-size="12" fill="#c3c2b7">She reviews, she submits</text>
+  </g>
+
+</svg>
