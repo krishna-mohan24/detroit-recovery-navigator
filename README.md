@@ -73,9 +73,8 @@ The claim object moves through `facts` → `rules` → `live_checks` → `forms`
 > The build is in progress. These are the target commands. See [Status](#status).
 
 ```bash
-# backend (port 8000, API docs at /docs)
-cd backend
-uvicorn main:app --reload
+# backend (port 8000, API docs at /docs), run from the repo root
+uvicorn backend.main:app --reload
 
 # frontend (port 5173)
 cd frontend

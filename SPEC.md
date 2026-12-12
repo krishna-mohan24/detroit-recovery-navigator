@@ -28,7 +28,7 @@ Use this story as the sample input and the expected-output check.
 | Housing | Renter |
 | Displaced | No |
 
-**Expected result:** SNAP likely, deadline in 5 days (urgent). DTE credit likely, 1 day of credit, automatic. DWSD claim likely, deadline in 40 days. Sewer repair: not eligible (renter, landlord can apply). Housing: not needed.
+**Expected result:** SNAP likely, deadline in 5 days (soon). DTE credit likely, 1 day of credit, automatic. DWSD claim likely, deadline in 40 days. Sewer repair: not eligible (renter, landlord can apply). Housing: not needed.
 
 ## User flow
 
@@ -111,7 +111,7 @@ Backend is Python + FastAPI. Pydantic models define the claim, the facts and Cla
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic | `uvicorn main:app --reload` on port 8000 |
+| Backend | Python 3.12, FastAPI, Uvicorn, Pydantic | `uvicorn backend.main:app --reload` from the repo root, port 8000 |
 | Frontend | React + Vite + Tailwind | `npm run dev` on port 5173, calls the API |
 | AI | `anthropic` SDK, model `claude-sonnet-5-5` | Forced tool calls for structured output, vision for photos |
 | Live data | `tavily-python` search | Official domains only, 3 results, 15-second timeout |

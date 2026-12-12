@@ -1,6 +1,6 @@
 # Person 1: Backend core
 
-**Owns:** `backend/models.py`, `backend/rules.py`, `backend/main.py`, `backend/requirements.txt`, `.env.example`
+**Owns:** `backend/models.py`, `backend/rules.py`, `backend/main.py`, `requirements.txt` (repo root), `.env.example`
 **Goal:** the API runs, the rules are correct, and the Denise story gives the expected result with no keys set.
 
 ## Tasks (in order)
@@ -18,7 +18,7 @@
 6. `GET /api/status` returns whether each key is set, the model, and today's date.
 
 ## Done when
-- `uvicorn main:app --reload` runs, and `/docs` shows all 6 endpoints
+- `uvicorn backend.main:app --reload` runs from the repo root, and `/docs` shows all 5 endpoints
 - The Denise story with no keys returns the `rules` from `demo_claim.json` (SNAP 5 days `soon`, DTE $44, DWSD 40 days, CDBG-DR `no`, housing `no`)
 - One test: `evaluate(denise_facts, date(2026,12,12))` matches the expected rules. That's the only test.
 

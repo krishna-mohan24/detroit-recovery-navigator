@@ -1,18 +1,9 @@
-"""Pydantic models for the Detroit Recovery Navigator claim pipeline.
-
-STATUS: placeholder written by Person 2 (AI + Tavily track) to unblock
-pipeline.py ahead of Person 1's backend/models.py. Field names, enum
-values, and shapes follow the frozen contract in tasks/README.md and
-tasks/demo_claim.json. Replace/merge with Person 1's version rather than
-keeping both.
-"""
-
-from __future__ import annotations
-
-from datetime import datetime
+"""Shared contract. Shapes mirror tasks/demo_claim.json; change one only together with that file."""
+from datetime import date, datetime
 from enum import Enum
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class Program(str, Enum):
@@ -31,10 +22,10 @@ class ProgramStatus(str, Enum):
 
 class Urgency(str, Enum):
     missed = "missed"
-    urgent = "urgent"
-    soon = "soon"
+    urgent = "urgent"  # 3 days or less
+    soon = "soon"  # 10 days or less
     ok = "ok"
-    none = "none"
+    none = "none"  # no deadline
 
 
 class FieldState(str, Enum):
@@ -49,13 +40,19 @@ class ClaimStatus(str, Enum):
     submitted = "submitted"
 
 
+StormScale = Literal["local", "widespread", "major"]  # DTE thresholds: 16 / 48 / 96 hours
+Housing = Literal["renter", "homeowner"]
+
+
 class FoodItem(BaseModel):
     item: str
-    quantity: str
-    estimated_usd: float
+    quantity: str | None = None
+    estimated_usd: float | None = None
 
 
 class Facts(BaseModel):
+    """Everything is optional so a partial extraction from the story still validates."""
+
     name: str | None = None
     address: str | None = None
     phone: str | None = None
@@ -64,29 +61,29 @@ class Facts(BaseModel):
     outage_start: datetime | None = None
     power_restored: datetime | None = None
     outage_hours: float | None = None
-    storm_scale: str | None = None
+    storm_scale: StormScale | None = None
     outages_last_12_months: int | None = None
     gets_snap: bool | None = None
-    food_items: list[FoodItem] = Field(default_factory=list)
+    food_items: list[FoodItem] = []
     food_total_usd: float | None = None
     basement_flooding: bool | None = None
     flood_discovered: datetime | None = None
     dwsd_sr_number: str | None = None
-    housing: str | None = None  # "renter" | "owner"
+    housing: Housing | None = None
     displaced: bool | None = None
-    household_names: list[str] = Field(default_factory=list)
+    household_names: list[str] = []
     income_below_80_ami: bool | None = None
 
 
 class ProgramResult(BaseModel):
     program: Program
     status: ProgramStatus
-    deadline: str | None = None
+    deadline: date | None = None
     days_left: int | None = None
-    urgency: Urgency
+    urgency: Urgency = Urgency.none
     amount_text: str
     amount_usd: float | None = None
-    proof: list[str] = Field(default_factory=list)
+    proof: list[str] = []
     contact: str
     source_name: str
     source_url: str
@@ -112,9 +109,9 @@ class Claim(BaseModel):
     status: ClaimStatus = ClaimStatus.draft
     readiness: int = 0
     next_question: str | None = None
-    facts: Facts
-    rules: list[ProgramResult] = Field(default_factory=list)
-    live_checks: list[LiveCheck] = Field(default_factory=list)
-    cards: dict[str, str] = Field(default_factory=dict)
-    forms: dict[str, list[FormField]] = Field(default_factory=dict)
+    facts: Facts = Facts()
+    rules: list[ProgramResult] = []
+    live_checks: list[LiveCheck] = []
+    cards: dict[str, str] = {}
+    forms: dict[str, list[FormField]] = {}
     dte_letter: str | None = None
