@@ -1,6 +1,6 @@
 # Detroit Recovery Navigator
 
-**After a storm, Detroit residents lose food, power and sometimes a basement, then lose the aid they qualify for because they miss a deadline.** Recovery Navigator finds the help a resident qualifies for, gathers the proof, pre-fills the forms and counts down the deadline. She always logs in and submits herself.
+**After a storm, Detroit residents lose food, power and sometimes a basement, then lose the aid they qualify for because they miss a deadline.** Recovery Navigator finds the help a resident qualifies for, gathers the proof, pre-fills the forms and counts down the deadline. The resident always logs in and submits the claim.
 
 
 <picture>
@@ -22,9 +22,9 @@ Most people find out about these after the window has closed.
 
 A few tools cover pieces of this, but not the same piece:
 
-- **AidFinder** and **AidAgents** match survivors with aid after a state or federally declared disaster. Most of Denise's storms never get a declaration, so a local outage or a flooded basement falls outside what they're built for.
+- **AidFinder** and **AidAgents** match survivors with aid after a state or federally declared disaster. Most Detroit storms and outages never get a declaration, so a local outage or a flooded basement falls outside what they're built for.
 - **Propel** tracks a SNAP user's EBT balance, not a food replacement deadline.
-- **MI Bridges** already takes the SNAP affidavit online. Recovery Navigator doesn't replace it, it gets the resident form-ready before she gets there.
+- **MI Bridges** already takes the SNAP affidavit online. Recovery Navigator doesn't replace it, it gets the resident form-ready before they ever log into the portal.
 
 Recovery Navigator is the only one that ties one Detroit resident's story to SNAP, DTE and DWSD together, with a deadline counting down on each, whether or not anyone ever declares a disaster.
 
@@ -39,15 +39,15 @@ Recovery Navigator is the only one that ties one Detroit resident's story to SNA
 
 ## How it works
 
-A resident tells her story in plain words. The app does the rest.
+The resident tells their story in plain words. The app does the rest.
 
-1. **Story:** she types what happened, or taps "Try Denise's story". A fridge photo is optional.
+1. **Story:** the resident types what happened, or taps "Try Denise's story". A fridge photo is optional.
 2. **Gap questions:** one question at a time for anything missing (address, SNAP case number, outage dates, DWSD Service Request number).
 3. **Uploads:** fridge, basement and outage-proof photos, all skippable. A readiness score shows "Your claim is 80% ready".
 4. **Plan:** one card per program with status, estimated dollars, a deadline countdown, a proof checklist, a source link and when it was last checked.
 5. **Pre-filled form:** SNAP first, then DWSD. Each field is marked `filled`, `missing` or `needs review`.
 6. **Review:** every field is editable.
-7. **Handoff:** a copy button on every field, an "Open portal" link, proof download and a DTE letter request. She marks the claim "Submitted" and the countdown stops.
+7. **Handoff:** a copy button on every field, an "Open portal" link, proof download and a DTE letter request. The resident marks the claim "Submitted" and the countdown stops.
 
 ### Demo: Denise
 
@@ -65,8 +65,8 @@ A resident tells her story in plain words. The app does the rest.
 
 - **The rules engine decides, Claude explains.** `rules.py` is plain Python that sets eligibility, deadlines and dollar amounts. Claude never changes them.
 - **Tavily keeps it current.** For every eligible program, the verifier searches official sources only (3 results, 15-second timeout) for newer waivers or changes. A live update appears only with a real returned URL, and every card shows when it was last checked.
-- **A fixed pipeline, not a free-roaming agent.** Each step writes to one claim object, and every AI step has a rules-based fallback. If Claude or Tavily fails, she sees the rules-based plan, not an error.
-- **She submits, always.** The app never stores portal passwords and never presses Submit on a real portal.
+- **A fixed pipeline, not a free-roaming agent.** Each step writes to one claim object, and every AI step has a rules-based fallback. If Claude or Tavily fails, the resident sees the rules-based plan, not an error.
+- **The resident submits, always.** The app never stores portal passwords and never presses Submit on a real portal.
 - **Honest language.** "Likely", "maybe" and "confirm with the agency". It never promises approval. Plain language at about a 6th-grade reading level.
 
 ## Pipeline
