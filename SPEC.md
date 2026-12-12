@@ -11,6 +11,10 @@ A local web app that protects post-storm aid claims for Detroit residents. It fi
 - **Target:** working local app in 60 minutes, no deployment
 - **Priority form:** SNAP food replacement (10-day deadline). DWSD flood claim is second
 
+**No double entry.** She never fills out a form in our app. She tells her story, answers only the facts we can't work out (address, case number, Service Request number), checks what we filled, then finishes each program with **one click or one call**. The app does the thinking (which help, which deadline, what proof, what to write). The agency gets her own submission.
+
+**Why she still submits on the official site:** MI Bridges needs her own login, and the app never holds her password. SNAP replacement needs her signed statement. None of these agencies offers a public way for an outside app to file a claim.
+
 ## Demo scenario
 
 Use this story as the sample input and the expected-output check.
@@ -32,15 +36,14 @@ Use this story as the sample input and the expected-output check.
 
 ## User flow
 
-Seven screens, in this order:
+Six screens, in this order:
 
 1. **Story:** text box, "Try Denise's story" button, optional fridge photo upload
 2. **Gap questions:** one question at a time for missing facts (address, SNAP case number, outage dates, DWSD Service Request number)
 3. **Uploads:** fridge photo, basement photos, outage proof. Skippable, with a readiness score: "Your claim is 80% ready"
 4. **Plan:** one card per program with status, estimated dollars, deadline countdown, proof checklist, source link and "last checked" time
-5. **Pre-filled form:** SNAP form first, then DWSD, using the fields listed below
-6. **Review:** every field editable before handoff
-7. **Handoff:** copy button on every field, "Open portal" link, proof download, DTE letter request. For DWSD only, a "Fill the DWSD form for me" bookmarklet (see Autofill). She marks it "Submitted" and the countdown stops
+5. **Check what we filled:** one screen that replaces the separate Form and Review screens. SNAP first, then DWSD. It opens on the fields that need her (missing or "check this"). Every field is editable inline, and filled fields stay collapsed
+6. **Finish:** one action per program (see Autofill and handoff): DWSD by bookmarklet, SNAP by phone script or MI Bridges, DTE nothing to do. Copy buttons, proof download and the DTE letter stay as fallbacks. She marks it "Submitted" and the countdown stops
 
 ## Program rules
 
@@ -71,7 +74,7 @@ The app keeps its own copy of each form with these fields, filled from the story
 - Total value of food lost
 - Proof of outage attached: DTE letter or account screenshot (yes/no)
 - Date signed (she signs in the portal or on paper)
-- Handoff: MI Bridges (newmibridges.michigan.gov), phone 844-464-3447 or her caseworker
+- Handoff: phone 844-464-3447 with the call script first, or MI Bridges (newmibridges.michigan.gov), or her caseworker
 
 ### 2. DWSD sewer backup claim (second)
 
@@ -93,10 +96,16 @@ Verified Dec 12, 2026 from public pages. Field-level detail for each portal is u
 | Portal | Account needed | Handoff |
 |---|---|---|
 | DWSD Notice of Claim (public Smartsheet form, linked from detroitmi.gov/DamageClaimForm) | No. She needs a Service Request number first (call 313-267-8000) | **Autofill bookmarklet.** She opens the real form, clicks the bookmarklet, reviews the filled fields and presses Submit herself |
-| SNAP food replacement (MI Bridges or phone) | Yes (MI Bridges login) | Copy buttons. Add a filled PDF only if the current form is confirmed fillable. DHS-601 is unconfirmed as the current form |
+| SNAP food replacement (MI Bridges or phone) | Phone: no. MI Bridges: yes (her login) | **Phone first: a call script.** She calls 844-464-3447 and reads it. MI Bridges with copy buttons is the second option. Add a filled PDF only if the current form is confirmed fillable. DHS-601 is unconfirmed as the current form |
 | DTE credit | n/a | Nothing to submit for smart-meter customers. Optional proof letter |
 | CDBG-DR sewer repair | City application page | "Maybe" card with contact and link. No autofill |
 | Emergency housing | n/a | Phone call |
+
+**SNAP call script rules**
+- The frontend builds it from the reviewed SNAP fields with a fixed template. No Claude call and no new API field
+- Plain language, about 6th-grade level, short enough to read aloud in under a minute: who she is, her SNAP case number (if she has one), that a storm outage spoiled her food, outage start and end and total hours, total food lost, and that she has an itemized list and outage proof ready
+- It shows only fields she has filled. A missing one becomes a prompt such as "I don't have my case number with me"
+- Every value comes from the claim; the script never adds facts. It says she is asking for food replacement, never that it is approved
 
 **DWSD bookmarklet rules**
 - The frontend builds it from the reviewed claim fields. It runs in the resident's own browser on the Smartsheet page. No backend call and no server-side browser
@@ -155,15 +164,15 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 | `backend/main.py` | FastAPI routes, in-memory claims |
 | `frontend/src/dwsdBookmarklet.js` | Stretch: builds the DWSD autofill bookmarklet from the claim |
 | `tasks/dwsd-fields.md` | Live DWSD form labels, recorded by hand before the bookmarklet is built |
-| `frontend/` | React screens: Story, Questions, Uploads, Plan, Form, Review, Handoff |
+| `frontend/` | React screens: Story, Questions, Uploads, Plan, Check, Finish |
 
 ## Build order
 
 1. FastAPI backend: port rules, intake, verifier, form filler (10 min, Node draft exists)
 2. Story screen, gap questions and photo uploads (10 min)
 3. Plan cards with countdown, source link and "last checked" time (10 min)
-4. SNAP pre-filled form + review screen (10 min)
-5. Handoff: copy buttons, portal link, proof download, DTE letter (10 min)
+4. "Check what we filled" screen, SNAP first (10 min)
+5. Finish: SNAP call script, copy buttons, portal link, proof download, DTE letter (10 min)
 6. DWSD form, then the DWSD bookmarklet once field labels are recorded (5 min each, stretch)
 7. Demo run with Denise's story (5 min)
 
