@@ -99,7 +99,7 @@ def test_verify_happy_path():
             {"url": "https://www.michigan.gov/mdhhs/snap-update", "title": "SNAP update", "content": "No change."}
         ]
     }
-    fake_summary_input = {"summaries": [{"program": "snap", "summary": "No extension announced yet."}]}
+    fake_summary_input = {"summaries": [{"program": "snap", "result": 0, "summary": "No extension announced yet."}]}
 
     with patch.object(pipeline.os, "getenv", side_effect=lambda k, d=None: "test-key"), patch(
         "backend.pipeline.TavilyClient"
@@ -157,3 +157,32 @@ def test_skipping_every_question_ends_the_loop():
         facts, question = pipeline.answer(facts, question, None)
     assert question is None
     assert len(asked) == len(set(asked))  # no question repeats
+
+
+def test_verify_skips_translated_pages_and_irrelevant_results():
+    def result(program):
+        return ProgramResult(program=program, status=ProgramStatus.likely, urgency=Urgency.ok, amount_text="",
+                             contact="", source_name="City", source_url="https://detroitmi.gov", reason="")
+
+    searches = {
+        "Detroit DWSD sewer backup basement flooding damage claim": {"results": [
+            {"url": "https://detroitmi.gov/bn/departments/dwsd", "title": "translated copy", "content": ""},
+            {"url": "https://detroitmi.gov/departments/dwsd/claims", "title": "DWSD claims", "content": "45 days"},
+        ]},
+        "DTE Energy outage credit storm": {"results": [
+            {"url": "https://www.dteenergy.com/help", "title": "General Assistance", "content": "income programs"},
+        ]},
+    }
+    picks = {"summaries": [
+        {"program": "dwsd", "result": 0, "summary": "You have 45 days to file."},  # index into the filtered list
+        {"program": "dte", "result": None, "summary": "Nothing about outage credits."},
+    ]}
+    with patch.object(pipeline.os, "getenv", side_effect=lambda k, d=None: "test-key"), patch(
+        "backend.pipeline.TavilyClient"
+    ) as fake_tavily_cls, patch.object(
+        pipeline, "_anthropic_client", return_value=FakeAnthropic(picks, "summarize_checks")
+    ):
+        fake_tavily_cls.return_value.search.side_effect = lambda query, **_: searches[query]
+        checks = pipeline.verify([result(Program.dwsd), result(Program.dte)])
+
+    assert [(c.program, c.url) for c in checks] == [(Program.dwsd, "https://detroitmi.gov/departments/dwsd/claims")]
