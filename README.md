@@ -2,7 +2,6 @@
 
 **After a storm, Detroit residents lose food, power and sometimes a basement, then lose the aid they qualify for because they miss a deadline.** Recovery Navigator finds the help a resident qualifies for, gathers the proof, pre-fills the forms and counts down the deadline. She always logs in and submits herself.
 
-Built for the **Ready for Anything** track at Claude Community × Tavily Build Day (Dec 12, 2026).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
