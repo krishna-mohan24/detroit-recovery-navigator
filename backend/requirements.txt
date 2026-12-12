@@ -1,8 +1,0 @@
-fastapi
-uvicorn
-pydantic
-python-dotenv
-anthropic
-tavily-python
-pytest
-httpx

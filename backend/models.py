@@ -1,14 +1,45 @@
 """Shared contract. Shapes mirror tasks/demo_claim.json; change one only together with that file."""
 from datetime import date, datetime
+from enum import Enum
 from typing import Literal
 
 from pydantic import BaseModel
 
-Program = Literal["snap", "dte", "dwsd", "cdbg_dr", "housing"]
-ProgramStatus = Literal["likely", "maybe", "no"]
-Urgency = Literal["missed", "urgent", "soon", "ok", "none"]
-FieldState = Literal["filled", "missing", "needs_review"]
-ClaimStatus = Literal["draft", "ready", "submitted"]
+
+class Program(str, Enum):
+    snap = "snap"
+    dte = "dte"
+    dwsd = "dwsd"
+    cdbg_dr = "cdbg_dr"
+    housing = "housing"
+
+
+class ProgramStatus(str, Enum):
+    likely = "likely"
+    maybe = "maybe"
+    no = "no"
+
+
+class Urgency(str, Enum):
+    missed = "missed"
+    urgent = "urgent"  # 3 days or less
+    soon = "soon"  # 10 days or less
+    ok = "ok"
+    none = "none"  # no deadline
+
+
+class FieldState(str, Enum):
+    filled = "filled"
+    missing = "missing"
+    needs_review = "needs_review"
+
+
+class ClaimStatus(str, Enum):
+    draft = "draft"
+    ready = "ready"
+    submitted = "submitted"
+
+
 StormScale = Literal["local", "widespread", "major"]  # DTE thresholds: 16 / 48 / 96 hours
 Housing = Literal["renter", "homeowner"]
 
@@ -49,7 +80,7 @@ class ProgramResult(BaseModel):
     status: ProgramStatus
     deadline: date | None = None
     days_left: int | None = None
-    urgency: Urgency = "none"
+    urgency: Urgency = Urgency.none
     amount_text: str
     amount_usd: float | None = None
     proof: list[str] = []
@@ -75,7 +106,7 @@ class FormField(BaseModel):
 
 class Claim(BaseModel):
     id: str
-    status: ClaimStatus = "draft"
+    status: ClaimStatus = ClaimStatus.draft
     readiness: int = 0
     next_question: str | None = None
     facts: Facts = Facts()

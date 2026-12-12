@@ -2,8 +2,8 @@ from datetime import date
 
 import pytest
 
-from models import Facts, ProgramResult
-from rules import evaluate
+from backend.models import Facts, ProgramResult
+from backend.rules import evaluate
 
 TODAY = date(2026, 12, 12)
 

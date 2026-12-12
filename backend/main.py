@@ -9,8 +9,8 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ValidationError
 
-from models import Claim, ClaimStatus, Facts
-from rules import evaluate, readiness
+from backend.models import Claim, ClaimStatus, Facts, FieldState
+from backend.rules import evaluate, readiness
 
 load_dotenv()
 
@@ -35,7 +35,7 @@ def status(today: date = Depends(today)):
     return {
         "anthropic_key": bool(os.getenv("ANTHROPIC_API_KEY")),
         "tavily_key": bool(os.getenv("TAVILY_API_KEY")),
-        "model": os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5"),
+        "model": os.getenv("CLAUDE_MODEL") or "claude-sonnet-5-5",
         "today": today.isoformat(),
     }
 
@@ -112,7 +112,7 @@ def patch_claim(claim_id: str, body: PatchBody):
         if field is None:
             raise HTTPException(404, "Unknown form field")
         field.value = body.field.value or None
-        field.state = "filled" if field.value else "missing"
+        field.state = FieldState.filled if field.value else FieldState.missing
     if body.status:
         claim.status = body.status
     claim.readiness = readiness(claim.forms.get("snap", []))

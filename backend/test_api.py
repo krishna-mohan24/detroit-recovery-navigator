@@ -86,3 +86,8 @@ def test_plan_recomputes_rules_from_the_current_facts(client):
 def test_plan_for_denise_matches_the_fixture(client, demo):
     plan = client.post("/api/plan", json={"claim_id": new_claim(client)}).json()
     assert {**plan, "id": demo["id"]} == demo
+
+
+def test_status_falls_back_to_the_default_model_when_the_env_var_is_blank(client, monkeypatch):
+    monkeypatch.setenv("CLAUDE_MODEL", "")  # what copying .env.example as-is gives
+    assert client.get("/api/status").json()["model"] == "claude-sonnet-5-5"

@@ -1,7 +1,7 @@
 """Rules engine. Pure code, no AI: it decides eligibility, deadlines and dollars (SPEC.md § Program rules)."""
 from datetime import date, timedelta
 
-from models import Facts, FormField, ProgramResult
+from backend.models import Facts, FormField, ProgramResult
 
 INFO = {
     "snap": dict(
