@@ -141,7 +141,13 @@ frontend/                React app (in progress)
 
 ## Status
 
-Spec and task split are done. Backend and frontend are being built on short-lived branches (`p1-backend`, `p2-ai`, `p3-frontend`) and merged to `main` as each piece runs. `SPEC.md` is the source of truth. Spec changes go into the spec first, then the code.
+All three tracks are merged to `main`: backend rules and API, the Claude + Tavily pipeline, and the React frontend. Denise's story runs end to end locally.
+
+- **Merged:** spec, task split, rules engine, API, pipeline, frontend, welcome screen, DWSD autofill bookmarklet, and the "no double entry" spec change
+- **In review ([#7](https://github.com/krishna-mohan24/detroit-recovery-navigator/pull/7)):** the 6-screen flow with SNAP call script, pipeline wired into the API, and live-check fixes
+- **Still open:** confirm the live DWSD form labels (`tasks/dwsd-fields.md`) and the CDBG-DR phone number before the demo
+
+`SPEC.md` is the source of truth. Spec changes go into the spec first, then the code.
 
 **Out of scope:** user accounts, saved history, live outage maps, SMS alerts, deployment.
 
