@@ -163,6 +163,7 @@ export default function App() {
   const [checked, setChecked] = useState({})
   const [copied, setCopied] = useState({})
   const [toast, setToast] = useState(null)
+  const [started, setStarted] = useState(false)
   const mainRef = useRef(null)
 
   const setStep = s => {
@@ -186,6 +187,7 @@ export default function App() {
     clearTimeout(notify.t)
     notify.t = setTimeout(() => setToast(null), 1800)
   }
+  if (!started) return <Welcome onStart={() => setStarted(true)} />
   const Screen = [Story, Questions, Uploads, Plan, Forms, Review, Handoff][step]
   const props = { claim, setStep, load, edit, sync, busy, photos, setPhotos, checked, setChecked, copied, setCopied, notify }
 
@@ -234,6 +236,24 @@ export default function App() {
         </div>
       )}
     </div>
+  )
+}
+
+function Welcome({ onStart }) {
+  return (
+    <main className="grid min-h-screen place-items-center px-4 text-stone-900">
+      <div className="animate-rise mx-auto max-w-xl text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-teal-700 text-white shadow-sm"><Icon name="shield" className="h-7 w-7" /></div>
+        <h1 className="mt-6 text-4xl font-extrabold tracking-tight">Detroit Recovery Navigator</h1>
+        <p className="mt-3 text-lg text-stone-600">After a storm, find the help you qualify for, gather your proof and track every deadline.</p>
+        <ul className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm text-stone-700">
+          <li className="flex gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />Tell your story in your own words</li>
+          <li className="flex gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />We pre-fill your forms for you to review</li>
+          <li className="flex gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />You always log in and submit yourself</li>
+        </ul>
+        <button autoFocus onClick={onStart} className="mt-8 rounded-xl bg-teal-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-teal-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2">Get started</button>
+      </div>
+    </main>
   )
 }
 
