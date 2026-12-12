@@ -145,6 +145,20 @@ Spec and task split are done. Backend and frontend are being built on short-live
 
 **Out of scope:** user accounts, saved history, live outage maps, SMS alerts, deployment.
 
+## Future enhancements
+
+The rules engine still decides eligibility, deadlines and dollars, and the resident still submits herself.
+
+- **Structured outputs:** guaranteed-valid JSON from Claude for intake, forms and live checks
+- **Full-page live checks:** Tavily extract on the chosen official page, so a live check can quote the actual rule or deadline
+- **More proof from photos:** read basement damage and outage screenshots to fill DWSD and SNAP fields
+- **Her language:** Spanish, Arabic and Bengali for cards, call script and letters
+- **Smarter questions:** ask only what changes her eligibility or a form
+- **Voice intake:** tell the story out loud instead of typing
+- **Deadline watch:** re-check official sources daily and alert her to an extension (needs storage)
+- **Ask about my plan:** a chat grounded in her claim and the live sources
+- **Quality:** an eval set of sample stories, refusal handling, and "check this" flags on facts Claude guessed
+
 ## Disclaimer
 
 Recovery Navigator is a preparation aid, not legal or financial advice, and it is not affiliated with any agency named here. Eligibility results are estimates. Always confirm with the agency, and check the deadline on the official source.
