@@ -1,0 +1,108 @@
+{
+  "id": "demo-denise",
+  "status": "draft",
+  "readiness": 80,
+  "next_question": null,
+  "facts": {
+    "name": "Denise",
+    "address": null,
+    "phone": null,
+    "neighborhood": "Jefferson Chalmers",
+    "snap_case_number": null,
+    "outage_start": "2026-12-07T20:00:00",
+    "power_restored": "2026-12-12T00:00:00",
+    "outage_hours": 100,
+    "storm_scale": "major",
+    "outages_last_12_months": 1,
+    "gets_snap": true,
+    "food_items": [
+      {"item": "Chicken", "quantity": "2 packs", "estimated_usd": 40},
+      {"item": "Milk", "quantity": "2 gallons", "estimated_usd": 10},
+      {"item": "Ground beef", "quantity": "3 lb", "estimated_usd": 24},
+      {"item": "Frozen vegetables", "quantity": "6 bags", "estimated_usd": 18},
+      {"item": "Eggs, cheese, yogurt", "quantity": "assorted", "estimated_usd": 38},
+      {"item": "Leftovers and condiments", "quantity": "assorted", "estimated_usd": 50}
+    ],
+    "food_total_usd": 180,
+    "basement_flooding": true,
+    "flood_discovered": "2026-12-07T23:00:00",
+    "dwsd_sr_number": null,
+    "housing": "renter",
+    "displaced": false,
+    "household_names": ["Denise"],
+    "income_below_80_ami": null
+  },
+  "rules": [
+    {
+      "program": "snap", "status": "likely", "deadline": "2026-12-17", "days_left": 5, "urgency": "soon",
+      "amount_text": "About $180 (up to 1 month of SNAP)", "amount_usd": 180,
+      "proof": ["Outage proof", "Itemized food list with $", "Food Replacement Affidavit (DHS-601)"],
+      "contact": "844-464-3447, MI Bridges", "source_name": "MDHHS", "source_url": "https://www.michigan.gov/mdhhs",
+      "reason": "Gets SNAP and food spoiled in a 100-hour outage (4+ hours needed)."
+    },
+    {
+      "program": "dte", "status": "likely", "deadline": null, "days_left": null, "urgency": "none",
+      "amount_text": "$44 (1 day of credit), automatic", "amount_usd": 44,
+      "proof": [],
+      "contact": "800-477-4747", "source_name": "DTE", "source_url": "https://www.dteenergy.com",
+      "reason": "Major storm outage of 100 hours passes the 96-hour threshold. Credit arrives in 1-2 billing cycles."
+    },
+    {
+      "program": "dwsd", "status": "likely", "deadline": "2027-01-21", "days_left": 40, "urgency": "ok",
+      "amount_text": "Cleanup and damaged property, if approved", "amount_usd": null,
+      "proof": ["DWSD Service Request number (call 313-267-8000 first)", "Photos", "Receipts"],
+      "contact": "313-267-8000", "source_name": "DWSD", "source_url": "https://detroitmi.gov/DamageClaimForm",
+      "reason": "Basement sewage backup found on 2026-12-07. Claim due 45 days after discovery."
+    },
+    {
+      "program": "cdbg_dr", "status": "no", "deadline": null, "days_left": null, "urgency": "none",
+      "amount_text": "Free backwater valve, sump pump, sewer line repair", "amount_usd": null,
+      "proof": ["Ownership", "Income", "ID"],
+      "contact": "313-267-8000", "source_name": "City of Detroit", "source_url": "https://detroitmi.gov",
+      "reason": "Only homeowners qualify. Her landlord can apply."
+    },
+    {
+      "program": "housing", "status": "no", "deadline": null, "days_left": null, "urgency": "none",
+      "amount_text": "Temporary housing", "amount_usd": null,
+      "proof": ["ID", "Address"],
+      "contact": "866-313-2520", "source_name": "City of Detroit", "source_url": "https://detroitmi.gov",
+      "reason": "She can stay in her home."
+    }
+  ],
+  "live_checks": [
+    {"program": "snap", "summary": "No extension announced yet. Confirm with MDHHS.", "url": "https://www.michigan.gov/mdhhs", "checked_at": "2026-12-12T13:00:00"}
+  ],
+  "cards": {
+    "snap": "You likely qualify to get money back for the food you lost. Apply in the next 5 days.",
+    "dte": "DTE will likely add a $44 credit to your bill. You don't need to do anything.",
+    "dwsd": "You can ask the water department to pay for sewage cleanup. Call 313-267-8000 first to get a Service Request number.",
+    "cdbg_dr": "This sewer repair program is for homeowners. Tell your landlord about it.",
+    "housing": "You said you can stay home, so you don't need emergency housing."
+  },
+  "forms": {
+    "snap": [
+      {"key": "full_name", "label": "Full name", "value": "Denise", "state": "needs_review"},
+      {"key": "address", "label": "Address", "value": null, "state": "missing"},
+      {"key": "phone", "label": "Phone", "value": null, "state": "missing"},
+      {"key": "snap_case_number", "label": "SNAP case number (optional)", "value": null, "state": "missing"},
+      {"key": "outage_start", "label": "Power went out", "value": "2026-12-07 8:00 PM", "state": "needs_review"},
+      {"key": "power_restored", "label": "Power came back", "value": "2026-12-12 12:00 AM", "state": "needs_review"},
+      {"key": "outage_hours", "label": "Total hours without power", "value": "100", "state": "filled"},
+      {"key": "cause", "label": "Cause", "value": "Storm, power outage", "state": "filled"},
+      {"key": "food_items", "label": "Food lost (item, quantity, $)", "value": "See itemized list", "state": "needs_review"},
+      {"key": "food_total", "label": "Total value of food lost", "value": "$180", "state": "needs_review"},
+      {"key": "outage_proof", "label": "Proof of outage attached", "value": "No", "state": "missing"},
+      {"key": "date_signed", "label": "Date signed", "value": null, "state": "missing"}
+    ],
+    "dwsd": [
+      {"key": "sr_number", "label": "DWSD Service Request number", "value": null, "state": "missing"},
+      {"key": "discovered_at", "label": "When the backup was found", "value": "2026-12-07 11:00 PM", "state": "needs_review"},
+      {"key": "address", "label": "Address and cross streets", "value": null, "state": "missing"},
+      {"key": "household_names", "label": "Everyone living in the home", "value": "Denise", "state": "needs_review"},
+      {"key": "description", "label": "What happened", "value": "Sewage came up in the basement the night of the storm.", "state": "needs_review"},
+      {"key": "damaged_items", "label": "Damaged items with value", "value": null, "state": "missing"},
+      {"key": "photos_receipts", "label": "Photos and receipts", "value": null, "state": "missing"}
+    ]
+  },
+  "dte_letter": "Dear DTE Energy,\n\nPlease send me a letter confirming the power outage at my address from December 7, 2026 to December 12, 2026 (about 100 hours). I need it as proof for a SNAP food replacement claim.\n\nThank you,\nDenise"
+}

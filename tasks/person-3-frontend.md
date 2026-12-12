@@ -1,0 +1,22 @@
+# Person 3: Frontend
+
+**Owns:** `frontend/` (React + Vite + Tailwind, `npm run dev` on port 5173)
+**Goal:** the seven screens from SPEC.md § User flow, driven by one claim object.
+
+## Tasks (in order)
+1. **Scaffold** Vite + React + Tailwind. Start by importing `tasks/demo_claim.json` as mock data, so you don't wait on the backend. Keep one `claim` state at the top level and one `api.js` with a `USE_MOCK` switch.
+2. **Story:** text box, a "Try Denise's story" button (fills in the spec's demo text), and an optional fridge photo (base64) → `POST /api/intake`.
+3. **Gap questions:** show `next_question`, one at a time, with Skip → `POST /api/answer` until it's `null`.
+4. **Uploads:** fridge, basement and outage-proof photos. Skippable. Shows "Your claim is {readiness}% ready".
+5. **Plan** → `POST /api/plan`: one card per program showing status badge, `amount_text`, a deadline countdown colored by `urgency`, the proof checklist, card text, a source link, and "last checked" from `live_checks` (marked "not checked live" when there isn't one).
+6. **Form + Review:** SNAP first, then DWSD. Every field can be edited, with a badge for `filled` / `missing` / `needs_review` → `PATCH /api/claim/{id}`.
+7. **Handoff:** a copy button on every field, "Open portal" links (newmibridges.michigan.gov, detroitmi.gov/DamageClaimForm), proof download, the DTE letter with a copy button, and "Mark submitted" (`PATCH` status → `submitted`, which stops the countdown).
+
+## Done when
+- The whole Denise flow clicks through end to end against the real API (`USE_MOCK=false`)
+- If the API is down, the screens still render from mock data instead of showing an error
+- Plain language, readable on a phone width, and buttons reachable by keyboard
+
+## Notes
+- No tests. Check by clicking through Denise's story.
+- Never ask for or store portal passwords. There's no Submit button that sends anything to a real portal.
