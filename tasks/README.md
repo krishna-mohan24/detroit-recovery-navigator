@@ -38,6 +38,13 @@ run_dwsd_agent(claim: Claim) -> None                                     # stret
 ```
 Each function must return the Denise fallback (from `demo_claim.json`) and never raise when a key is missing or a call fails.
 
+### Request bodies (frontend sends these)
+- `POST /api/intake`: `{story, image, lang}`, with `image` as base64 without the `data:` prefix, or null
+- `POST /api/answer`: `{claim_id, answer}`, where `answer: null` means skip
+- `POST /api/plan`: `{claim_id}`
+- `PATCH /api/claim/{id}`: any of `{field: {form, key, value}, facts: {...partial}, status}`. The frontend ignores the response.
+- intake, answer and plan all return the full `Claim`.
+
 ## Merge order
 1. Person 1 pushes models + stub routes that return `demo_claim.json` → Person 3 switches from mock to the API
 2. Person 2 pushes pipeline → Person 1 wires it into routes
