@@ -1,14 +1,16 @@
 from datetime import date
 import os
+from typing import Any
 from pathlib import Path
 from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from models import Claim
+from models import Claim, ClaimStatus, Facts
+from rules import evaluate, readiness
 
 load_dotenv()
 
@@ -81,16 +83,43 @@ def agent_dwsd(body: ClaimRef):
 
 
 @app.post("/api/plan", response_model=Claim)
-def plan(body: ClaimRef):
-    # shortcut: stub, returns the stored claim until the rules engine is wired in
-    return get_claim(body.claim_id)
+def plan(body: ClaimRef, today: date = Depends(today)):
+    # shortcut: live_checks, cards, forms and dte_letter stay as stored until verify() and fill_forms() are wired in
+    claim = get_claim(body.claim_id)
+    claim.rules = evaluate(claim.facts, today)
+    claim.readiness = readiness(claim.forms.get("snap", []))
+    return claim
+
+
+class FieldEdit(BaseModel):
+    form: str
+    key: str
+    value: str | None = None
 
 
 class PatchBody(BaseModel):
-    status: str | None = None
+    field: FieldEdit | None = None
+    facts: dict[str, Any] | None = None
+    status: ClaimStatus | None = None
 
 
 @app.patch("/api/claim/{claim_id}", response_model=Claim)
 def patch_claim(claim_id: str, body: PatchBody):
-    # shortcut: stub, edits are applied in the next slice
-    return get_claim(claim_id)
+    claim = get_claim(claim_id)
+    if body.facts:
+        if unknown := body.facts.keys() - Facts.model_fields.keys():
+            raise HTTPException(422, f"Unknown facts: {sorted(unknown)}")
+        try:
+            claim.facts = Facts.model_validate({**claim.facts.model_dump(), **body.facts})
+        except ValidationError as e:
+            raise HTTPException(422, str(e))
+    if body.field:
+        field = next((f for f in claim.forms.get(body.field.form, []) if f.key == body.field.key), None)
+        if field is None:
+            raise HTTPException(404, "Unknown form field")
+        field.value = body.field.value or None
+        field.state = "filled" if field.value else "missing"
+    if body.status:
+        claim.status = body.status
+    claim.readiness = readiness(claim.forms.get("snap", []))
+    return claim
