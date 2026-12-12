@@ -4,6 +4,11 @@
 
 Built for the **Ready for Anything** track at Claude Community × Tavily Build Day (Dec 12, 2026).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg">
+  <img src="assets/pipeline-light.svg" alt="Pipeline: story and photo, gap questions, rules engine, live Tavily verify, pre-filled forms, handoff">
+</picture>
+
 ## The problem
 
 Aid after a storm is spread across agencies, each with its own form, proof and clock:
@@ -13,6 +18,25 @@ Aid after a storm is spread across agencies, each with its own form, proof and c
 - **DTE outage credits** are automatic for most customers, but only if the outage is long enough.
 
 Most people find out about these after the window has closed.
+
+## Where existing tools stop, Recovery Navigator starts
+
+A few tools cover pieces of this, but not the same piece:
+
+- **AidFinder** and **AidAgents** match survivors with aid after a state or federally declared disaster. Most of Denise's storms never get a declaration, so a local outage or a flooded basement falls outside what they're built for.
+- **Propel** tracks a SNAP user's EBT balance, not a food replacement deadline.
+- **MI Bridges** already takes the SNAP affidavit online. Recovery Navigator doesn't replace it, it gets the resident form-ready before she gets there.
+
+Recovery Navigator is the only one that ties one Detroit resident's story to SNAP, DTE and DWSD together, with a deadline counting down on each, whether or not anyone ever declares a disaster.
+
+## Addressing early feedback
+
+- **Safety first.** *(planned, frontend)* Before anything else: stay out of flood water, keep away from anything wet and electrical, throw out spoiled food, call 911 if in danger.
+- **Nothing gets lost on refresh.** *(planned, frontend)* Progress saves to `localStorage`, with a calendar reminder per deadline.
+- **Food today, not just food replacement later.** *(planned, frontend)* Replacement benefits take days to arrive, so the app also points to 211 and nearby pantries.
+- **Deadlines that respect the calendar.** *(planned, rules engine)* A SNAP deadline landing on a weekend or holiday rolls to the next weekday.
+- **Waivers, caught live.** *(built)* The verifier searches official sources for every eligible program before a deadline shows as final, so a USDA post-storm waiver of the 10-day SNAP limit surfaces as "confirm with the agency," not a false "missed."
+- **Honest about renters.** *(planned, rules engine)* State sewer law defines a claimant as the property owner. Until DWSD confirms renters can claim for belongings, a renter's DWSD claim shows as "maybe," not "likely."
 
 ## How it works
 
