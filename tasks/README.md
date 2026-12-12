@@ -5,7 +5,7 @@ Three tracks that run in parallel. `SPEC.md` is the source of truth. If a task h
 | Person | Track | Owns | File |
 |---|---|---|---|
 | 1 | Backend core | `backend/models.py`, `backend/rules.py`, `backend/main.py` | [person-1-backend.md](person-1-backend.md) |
-| 2 | AI + Tavily | `backend/pipeline.py`, `backend/agent.py`, `backend/mock/` | [person-2-ai-tavily.md](person-2-ai-tavily.md) |
+| 2 | AI + Tavily | `backend/pipeline.py`, `tasks/dwsd-fields.md` | [person-2-ai-tavily.md](person-2-ai-tavily.md) |
 | 3 | Frontend | `frontend/` | [person-3-frontend.md](person-3-frontend.md) |
 
 Only edit the files you own. That keeps merge conflicts close to zero.
@@ -34,7 +34,6 @@ answer(facts: Facts, question: str, answer: str) -> tuple[Facts, str | None]
 verify(results: list[ProgramResult]) -> list[LiveCheck]                  # Tavily
 fill_forms(facts: Facts, results: list[ProgramResult]) -> tuple[dict[str, list[FormField]], dict[str, str], str]
                                                                          # forms, card text per program, DTE letter
-run_dwsd_agent(claim: Claim) -> None                                     # stretch
 ```
 Each function must return the Denise fallback (from `demo_claim.json`) and never raise when a key is missing or a call fails.
 
