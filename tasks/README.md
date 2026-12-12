@@ -34,7 +34,6 @@ answer(facts: Facts, question: str, answer: str) -> tuple[Facts, str | None]
 verify(results: list[ProgramResult]) -> list[LiveCheck]                  # Tavily
 fill_forms(facts: Facts, results: list[ProgramResult]) -> tuple[dict[str, list[FormField]], dict[str, str], str]
                                                                          # forms, card text per program, DTE letter
-run_dwsd_agent(claim: Claim) -> None                                     # stretch
 ```
 Each function must return the Denise fallback (from `demo_claim.json`) and never raise when a key is missing or a call fails.
 

@@ -40,7 +40,7 @@ Seven screens, in this order:
 4. **Plan:** one card per program with status, estimated dollars, deadline countdown, proof checklist, source link and "last checked" time
 5. **Pre-filled form:** SNAP form first, then DWSD, using the fields listed below
 6. **Review:** every field editable before handoff
-7. **Handoff:** copy button on every field, "Open portal" link, proof download, DTE letter request. She marks it "Submitted" and the countdown stops
+7. **Handoff:** copy button on every field, "Open portal" link, proof download, DTE letter request. For DWSD only, a "Fill the DWSD form for me" bookmarklet (see Autofill). She marks it "Submitted" and the countdown stops
 
 ## Program rules
 
@@ -49,9 +49,9 @@ The rules engine (`rules.py`) decides eligibility, deadlines and dollar amounts.
 | Program | Eligible when | Deadline | Amount | Proof | Contact | Source |
 |---|---|---|---|---|---|---|
 | SNAP food replacement | Gets SNAP + food spoiled in an outage of 4+ hours | Outage start + 10 days, unless the state announces an extension | Food value, up to 1 month of SNAP benefits | Outage proof, itemized food list with $, Food Replacement Affidavit (DHS-601) | 844-464-3447, MI Bridges | MDHHS |
-| DTE outage credit | Outage over 16 h (local), 48 h (1–10% of customers out) or 96 h (major), or 6+ outages in 12 months | None, automatic within 1–2 billing cycles | $42/day for outages Oct 1, 2025–Sep 30, 2026; $44/day after. +1 credit per extra 24 h | None | 800-477-4747 | DTE |
+| DTE outage credit | Automatic for smart-meter customers. Legacy-meter customers may have to request it (unconfirmed). Outage over 16 h (local), 48 h (1–10% of customers out) or 96 h (major), or 6+ outages in 12 months | None, automatic within 1–2 billing cycles | $42/day for outages Oct 1, 2025–Sep 30, 2026; $44/day after. +1 credit per extra 24 h | None | 800-477-4747 | DTE |
 | DWSD sewer backup claim | Basement backup or flooding | Discovery date + 45 days | Cleanup and damaged property, if approved | DWSD Service Request number (call first), photos, receipts | 313-267-8000 | DWSD |
-| CDBG-DR Private Sewer Repair | Homeowner + flooding + income at or below 80% AMI + eligible neighborhood. Show as "maybe" | Rolling, while funds last | Free backwater valve, sump pump, sewer line repair | Ownership, income, ID | 313-267-8000 | City of Detroit |
+| CDBG-DR Private Sewer Repair | Homeowner + flooding + income at or below 80% AMI + eligible neighborhood. Show as "maybe" | Rolling, while funds last | Free backwater valve, sump pump, sewer line repair | Ownership, income, ID | 313-628-1130 (program flyer; 313-806-9972 also appears in a 2025 packet, confirm before demo) | City of Detroit |
 | Emergency housing | Can't safely stay in the home | Call now | Temporary housing | ID, address | 866-313-2520 | City of Detroit |
 
 - **Status values:** `likely`, `maybe`, `no`
@@ -84,7 +84,26 @@ The app keeps its own copy of each form with these fields, filled from the story
 - Photos of water and damage, cleanup and repair receipts
 - Handoff: DWSD online Notice of Claim (detroitmi.gov/DamageClaimForm)
 
-**Agent mode (stretch):** serve a local copy of the DWSD form at `/mock/dwsd-form.html`. A Playwright script fills it field by field from the claim JSON, shows each step on screen and stops at "Ready for you to submit." It never touches the real portal.
+**Autofill (stretch):** see Autofill and handoff. The DWSD bookmarklet replaces the earlier Playwright agent and local mock form.
+
+## Autofill and handoff
+
+Verified Dec 12, 2026 from public pages. Field-level detail for each portal is unconfirmed unless stated.
+
+| Portal | Account needed | Handoff |
+|---|---|---|
+| DWSD Notice of Claim (public Smartsheet form, linked from detroitmi.gov/DamageClaimForm) | No. She needs a Service Request number first (call 313-267-8000) | **Autofill bookmarklet.** She opens the real form, clicks the bookmarklet, reviews the filled fields and presses Submit herself |
+| SNAP food replacement (MI Bridges or phone) | Yes (MI Bridges login) | Copy buttons. Add a filled PDF only if the current form is confirmed fillable. DHS-601 is unconfirmed as the current form |
+| DTE credit | n/a | Nothing to submit for smart-meter customers. Optional proof letter |
+| CDBG-DR sewer repair | City application page | "Maybe" card with contact and link. No autofill |
+| Emergency housing | n/a | Phone call |
+
+**DWSD bookmarklet rules**
+- The frontend builds it from the reviewed claim fields. It runs in the resident's own browser on the Smartsheet page. No backend call and no server-side browser
+- It matches inputs by visible label and sets values. It never clicks Submit and never uploads files
+- Field labels on the live form are not yet confirmed. Someone opens the form in a browser and records them in `tasks/dwsd-fields.md` before the bookmarklet is built
+- If the page blocks bookmarklets (for example with a content security policy) or a label doesn't match, the copy buttons remain the fallback
+- The app never submits on her behalf. A server-side or scripted submit to a real portal is out of scope and needs its own spec change with an explicit consent step
 
 ## Tech stack
 
@@ -96,7 +115,7 @@ Backend is Python + FastAPI. Pydantic models define the claim, the facts and Cla
 | Frontend | React + Vite + Tailwind | `npm run dev` on port 5173, calls the API |
 | AI | `anthropic` SDK, model `claude-sonnet-5-5` | Forced tool calls for structured output, vision for photos |
 | Live data | `tavily-python` search | Official domains only, 3 results, 15-second timeout |
-| Browser agent | Playwright (Python) | Scripted from the form field list, local mock form only |
+| DWSD autofill | JavaScript bookmarklet, built in the frontend | Fills the real public form in her browser, never submits |
 | State | In-memory claim object per session | No database |
 
 **Environment (`.env`):** `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `CLAUDE_MODEL` (default `claude-sonnet-5-5`). With no keys, the API returns Denise's demo facts.
@@ -112,7 +131,7 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 | 3 | Rules engine | Python code, no AI | Facts → eligibility, deadlines, $ per program |
 | 4 | Verifier | Tavily + Claude, parallel | One search per eligible program → newer waivers or changes, with URLs |
 | 5 | Form filler + writer | Claude, one call | Facts + rules → SNAP and DWSD fields (filled or missing), card text, DTE letter |
-| 6 | Browser agent | Playwright | Form fields → fills local DWSD mock form, stops before Submit |
+| 6 | DWSD bookmarklet | Frontend JS | Reviewed DWSD fields → bookmarklet that fills the real form, stops before Submit |
 
 **Claim object:** `facts` → `rules` → `live_checks` → `forms` → `status` (`draft`, `ready`, `submitted`).
 
@@ -125,7 +144,6 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 | `POST /api/answer` | `{claim_id, answer}` → updated facts + next question or done |
 | `POST /api/plan` | `{claim_id}` → rules, live checks, cards, forms, DTE letter |
 | `PATCH /api/claim/{id}` | Review edits to form fields, status updates |
-| `POST /api/agent/dwsd` | Runs the browser agent on the local mock form |
 
 ## Files
 
@@ -135,7 +153,8 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 | `backend/models.py` | Pydantic: `Facts`, `ProgramResult`, `FormField`, `Claim` |
 | `backend/pipeline.py` | Intake, verifier, form filler + writer |
 | `backend/main.py` | FastAPI routes, in-memory claims |
-| `backend/agent.py` + `backend/mock/dwsd_form.html` | Stretch: browser agent |
+| `frontend/src/dwsdBookmarklet.js` | Stretch: builds the DWSD autofill bookmarklet from the claim |
+| `tasks/dwsd-fields.md` | Live DWSD form labels, recorded by hand before the bookmarklet is built |
 | `frontend/` | React screens: Story, Questions, Uploads, Plan, Form, Review, Handoff |
 
 ## Build order
@@ -145,15 +164,15 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 3. Plan cards with countdown, source link and "last checked" time (10 min)
 4. SNAP pre-filled form + review screen (10 min)
 5. Handoff: copy buttons, portal link, proof download, DTE letter (10 min)
-6. DWSD form, then agent mode on the local copy (5 min each, stretch)
+6. DWSD form, then the DWSD bookmarklet once field labels are recorded (5 min each, stretch)
 7. Demo run with Denise's story (5 min)
 
-If time runs short, cut in this order: agent mode, DWSD form, Spanish.
+If time runs short, cut in this order: DWSD bookmarklet, DWSD form, Spanish.
 
 ## Guardrails
 
 - The resident always logs in and submits herself. The app never stores portal passwords and never presses Submit on a real portal
-- Agent mode runs only on the local mock form. No demo data reaches a real government system
+- The DWSD bookmarklet fills fields in her own browser and never presses Submit. Demo runs use Denise's sample data, so don't press Submit on the real form during the demo
 - The rules engine decides eligibility, dates and dollars. Claude never changes them
 - Every card shows its official source and the time Tavily last checked it. A live update needs a real returned URL
 - Never promise approval. Use "likely," "maybe" and "confirm with the agency"
