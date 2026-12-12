@@ -76,12 +76,6 @@ def answer(body: AnswerBody):
     return claim
 
 
-@app.post("/api/agent/dwsd", response_model=Claim)
-def agent_dwsd(body: ClaimRef):
-    # shortcut: stretch goal, returns the claim unchanged until agent.py lands
-    return get_claim(body.claim_id)
-
-
 @app.post("/api/plan", response_model=Claim)
 def plan(body: ClaimRef, today: date = Depends(today)):
     # shortcut: live_checks, cards, forms and dte_letter stay as stored until verify() and fill_forms() are wired in

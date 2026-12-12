@@ -4,6 +4,5 @@ pydantic
 python-dotenv
 anthropic
 tavily-python
-playwright
 pytest
 httpx

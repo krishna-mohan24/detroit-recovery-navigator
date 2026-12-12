@@ -22,7 +22,7 @@ INFO = {
     "cdbg_dr": dict(
         amount_text="Free backwater valve, sump pump, sewer line repair",
         proof=["Ownership", "Income", "ID"],
-        contact="313-267-8000", source_name="City of Detroit", source_url="https://detroitmi.gov",
+        contact="313-628-1130", source_name="City of Detroit", source_url="https://detroitmi.gov",
     ),
     "housing": dict(
         amount_text="Temporary housing",

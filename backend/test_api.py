@@ -21,7 +21,7 @@ def test_status_reports_keys_model_and_today(client, monkeypatch):
     }
 
 
-@pytest.mark.parametrize("path,extra", [("/api/answer", {"answer": None}), ("/api/agent/dwsd", {}), ("/api/plan", {})])
+@pytest.mark.parametrize("path,extra", [("/api/answer", {"answer": None}), ("/api/plan", {})])
 def test_stub_routes_return_the_claim_and_404_for_unknown_ids(client, path, extra):
     cid = client.post("/api/intake", json={"story": "x"}).json()["id"]
     ok = client.post(path, json={"claim_id": cid, **extra})
