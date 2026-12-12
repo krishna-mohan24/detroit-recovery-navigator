@@ -11,6 +11,7 @@
 5. **Plan** → `POST /api/plan`: one card per program showing status badge, `amount_text`, a deadline countdown colored by `urgency`, the proof checklist, card text, a source link, and "last checked" from `live_checks` (marked "not checked live" when there isn't one).
 6. **Form + Review:** SNAP first, then DWSD. Every field can be edited, with a badge for `filled` / `missing` / `needs_review` → `PATCH /api/claim/{id}`.
 7. **Handoff:** a copy button on every field, "Open portal" links (newmibridges.michigan.gov, detroitmi.gov/DamageClaimForm), proof download, the DTE letter with a copy button, and "Mark submitted" (`PATCH` status → `submitted`, which stops the countdown).
+   - **Stretch:** a "Fill the DWSD form for me" bookmarklet, built in `src/dwsdBookmarklet.js` from the reviewed DWSD fields and the labels in `tasks/dwsd-fields.md`. It fills inputs by label and never clicks Submit. If a label doesn't match or the page blocks it, the copy buttons stay as the fallback.
 
 ## Done when
 - The whole Denise flow clicks through end to end against the real API (`USE_MOCK=false`)
@@ -19,4 +20,4 @@
 
 ## Notes
 - No tests. Check by clicking through Denise's story.
-- Never ask for or store portal passwords. There's no Submit button that sends anything to a real portal.
+- Never ask for or store portal passwords. The app has no button that submits to a real portal. The bookmarklet only fills fields.

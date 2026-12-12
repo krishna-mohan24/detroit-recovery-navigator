@@ -1,6 +1,6 @@
 # Person 2: AI + Tavily pipeline
 
-**Owns:** `backend/pipeline.py`, `backend/agent.py`, `backend/mock/dwsd_form.html`
+**Owns:** `backend/pipeline.py`
 **Goal:** Claude pulls facts out of the story and photos, Tavily checks every eligible program live, and Claude fills the forms. Every step falls back to the Denise data if it fails.
 
 **Reference:** `../reference/tavily-hackathon-starter/quickstart/claude.py` (tool loop) and `.agents/skills/tavily-sdk/SKILL.md` (SDK). Read them before writing calls.
@@ -10,7 +10,7 @@
 2. **Gap loop** `answer(facts, question, answer)`: merges one answer into the facts and returns the next question, or `None` when done or skipped.
 3. **Verifier (Tavily, core feature)** `verify(results)`: one `TavilyClient.search` per program with status `likely` or `maybe`, run in parallel. `include_domains` limited to official sites (michigan.gov, dteenergy.com, detroitmi.gov), `max_results=3`, 15 s timeout. Claude turns the results into a one-line summary. Every `LiveCheck` must carry a real returned URL and a `checked_at` time. No URL → no live check.
 4. **Form filler + writer** `fill_forms(facts, results)`: one Claude call that returns the SNAP and DWSD `FormField` lists (`filled` / `missing` / `needs_review`), plain-language card text per program (6th-grade level, never promises approval) and the DTE outage-letter request. Claude never changes eligibility, dates or dollar amounts.
-5. **Stretch (agent mode):** `mock/dwsd_form.html` (a local copy of the DWSD form fields) and `agent.py`, where Playwright fills it from the claim, visibly, and stops at "Ready for you to submit." Never touch the real portal.
+5. **Stretch:** open the live DWSD Notice of Claim form (linked from detroitmi.gov/DamageClaimForm) in a browser and record its field labels in `tasks/dwsd-fields.md`. Don't submit it. Person 3 builds the bookmarklet from that file.
 
 ## Done when
 - With keys: the Denise story produces facts that match `tasks/demo_claim.json`, and the live checks show real official URLs
