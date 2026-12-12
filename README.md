@@ -143,8 +143,8 @@ frontend/                React app (in progress)
 
 All three tracks are merged to `main`: backend rules and API, the Claude + Tavily pipeline, and the React frontend. Denise's story runs end to end locally.
 
-- **Merged:** spec, task split, rules engine, API, pipeline, frontend, welcome screen, DWSD autofill bookmarklet, and the "no double entry" spec change
-- **In review ([#7](https://github.com/krishna-mohan24/detroit-recovery-navigator/pull/7)):** the 6-screen flow with SNAP call script, pipeline wired into the API, and live-check fixes
+- **Merged:** spec, task split, rules engine, API, pipeline, frontend, welcome screen, DWSD autofill bookmarklet, the "no double entry" spec change, and the 6-screen flow with SNAP call script and the pipeline wired into the API ([#7](https://github.com/krishna-mohan24/detroit-recovery-navigator/pull/7))
+- **In review ([#10](https://github.com/krishna-mohan24/detroit-recovery-navigator/pull/10)):** live-check fixes in the verifier (no translated, unrelated or outdated pages)
 - **Still open:** confirm the live DWSD form labels (`tasks/dwsd-fields.md`) and the CDBG-DR phone number before the demo
 
 `SPEC.md` is the source of truth. Spec changes go into the spec first, then the code.
