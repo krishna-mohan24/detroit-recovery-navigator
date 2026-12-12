@@ -4,16 +4,16 @@ Build spec · Claude Community × Tavily Build Day · Dec 12, 2026 · Krishna Mo
 
 ## Product
 
-A local web app that protects post-storm aid claims for Detroit residents. It finds the help they qualify for, gathers the proof, pre-fills the forms and tracks the deadline. The resident always logs in and submits herself.
+A local web app that protects post-storm aid claims for Detroit residents. It finds the help they qualify for, gathers the proof, pre-fills the forms and tracks the deadline. The resident always logs in and submits the claim.
 
 - **User:** a Detroit resident 2 to 10 days after a storm or outage
 - **Track:** Ready for Anything (Claude Community × Tavily Build Day)
 - **Target:** working local app in 60 minutes, no deployment
 - **Priority form:** SNAP food replacement (10-day deadline). DWSD flood claim is second
 
-**No double entry.** She never fills out a form in our app. She tells her story, answers only the facts we can't work out (address, case number, Service Request number), checks what we filled, then finishes each program with **one click or one call**. The app does the thinking (which help, which deadline, what proof, what to write). The agency gets her own submission.
+**No double entry.** The resident never fills out a form in our app. They tell their story, answer only the facts we can't work out (address, case number, Service Request number), check what we filled, then finish each program with **one click or one call**. The app does the thinking (which help, which deadline, what proof, what to write). The agency gets the resident's own submission.
 
-**Why she still submits on the official site:** MI Bridges needs her own login, and the app never holds her password. SNAP replacement needs her signed statement. None of these agencies offers a public way for an outside app to file a claim.
+**Why the resident still submits on the official site:** MI Bridges needs the resident's own login, and the app never holds their password. SNAP replacement needs their signed statement. None of these agencies offers a public way for an outside app to file a claim.
 
 ## Demo scenario
 
@@ -42,8 +42,8 @@ Six screens, in this order:
 2. **Gap questions:** one question at a time for missing facts (address, SNAP case number, outage dates, DWSD Service Request number)
 3. **Uploads:** fridge photo, basement photos, outage proof. Skippable, with a readiness score: "Your claim is 80% ready"
 4. **Plan:** one card per program with status, estimated dollars, deadline countdown, proof checklist, source link and "last checked" time
-5. **Check what we filled:** one screen that replaces the separate Form and Review screens. SNAP first, then DWSD. It opens on the fields that need her (missing or "check this"). Every field is editable inline, and filled fields stay collapsed
-6. **Finish:** one action per program (see Autofill and handoff): DWSD by bookmarklet, SNAP by phone script or MI Bridges, DTE nothing to do. Copy buttons, proof download and the DTE letter stay as fallbacks. She marks it "Submitted" and the countdown stops
+5. **Check what we filled:** one screen that replaces the separate Form and Review screens. SNAP first, then DWSD. It opens on the fields that need attention (missing or "check this"). Every field is editable inline, and filled fields stay collapsed
+6. **Finish:** one action per program (see Autofill and handoff): DWSD by bookmarklet, SNAP by phone script or MI Bridges, DTE nothing to do. Copy buttons, proof download and the DTE letter stay as fallbacks. The resident marks it "Submitted" and the countdown stops
 
 ## Program rules
 
@@ -73,12 +73,12 @@ The app keeps its own copy of each form with these fields, filled from the story
 - Food lost: item, quantity, estimated $ (from the fridge photo, editable)
 - Total value of food lost
 - Proof of outage attached: DTE letter or account screenshot (yes/no)
-- Date signed (she signs in the portal or on paper)
-- Handoff: phone 844-464-3447 with the call script first, or MI Bridges (newmibridges.michigan.gov), or her caseworker
+- Date signed (the resident signs in the portal or on paper)
+- Handoff: phone 844-464-3447 with the call script first, or MI Bridges (newmibridges.michigan.gov), or the resident's caseworker
 
 ### 2. DWSD sewer backup claim (second)
 
-- DWSD Service Request number (required; app tells her to call 313-267-8000 first)
+- DWSD Service Request number (required; app tells the resident to call 313-267-8000 first)
 - Date and time the backup happened or was discovered
 - Address of the affected property, including cross streets
 - Full names of everyone living in the home
@@ -95,24 +95,24 @@ Verified Dec 12, 2026 from public pages. Field-level detail for each portal is u
 
 | Portal | Account needed | Handoff |
 |---|---|---|
-| DWSD Notice of Claim (public Smartsheet form, linked from detroitmi.gov/DamageClaimForm) | No. She needs a Service Request number first (call 313-267-8000) | **Autofill bookmarklet.** She opens the real form, clicks the bookmarklet, reviews the filled fields and presses Submit herself |
-| SNAP food replacement (MI Bridges or phone) | Phone: no. MI Bridges: yes (her login) | **Phone first: a call script.** She calls 844-464-3447 and reads it. MI Bridges with copy buttons is the second option. Add a filled PDF only if the current form is confirmed fillable. DHS-601 is unconfirmed as the current form |
+| DWSD Notice of Claim (public Smartsheet form, linked from detroitmi.gov/DamageClaimForm) | No. The resident needs a Service Request number first (call 313-267-8000) | **Autofill bookmarklet.** The resident opens the real form, clicks the bookmarklet, reviews the filled fields and presses Submit |
+| SNAP food replacement (MI Bridges or phone) | Phone: no. MI Bridges: yes (the resident's login) | **Phone first: a call script.** The resident calls 844-464-3447 and reads it. MI Bridges with copy buttons is the second option. Add a filled PDF only if the current form is confirmed fillable. DHS-601 is unconfirmed as the current form |
 | DTE credit | n/a | Nothing to submit for smart-meter customers. Optional proof letter |
 | CDBG-DR sewer repair | City application page | "Maybe" card with contact and link. No autofill |
 | Emergency housing | n/a | Phone call |
 
 **SNAP call script rules**
 - The frontend builds it from the reviewed SNAP fields with a fixed template. No Claude call and no new API field
-- Plain language, about 6th-grade level, short enough to read aloud in under a minute: who she is, her SNAP case number (if she has one), that a storm outage spoiled her food, outage start and end and total hours, total food lost, and that she has an itemized list and outage proof ready
-- It shows only fields she has filled. A missing one becomes a prompt such as "I don't have my case number with me"
-- Every value comes from the claim; the script never adds facts. It says she is asking for food replacement, never that it is approved
+- Plain language, about 6th-grade level, short enough to read aloud in under a minute: who the resident is, their SNAP case number (if they have one), that a storm outage spoiled their food, outage start and end and total hours, total food lost, and that they have an itemized list and outage proof ready
+- It shows only fields the resident has filled. A missing one becomes a prompt such as "I don't have my case number with me"
+- Every value comes from the claim; the script never adds facts. It says the resident is asking for food replacement, never that it is approved
 
 **DWSD bookmarklet rules**
 - The frontend builds it from the reviewed claim fields. It runs in the resident's own browser on the Smartsheet page. No backend call and no server-side browser
 - It matches inputs by visible label and sets values. It never clicks Submit and never uploads files
 - Field labels on the live form are not yet confirmed. Someone opens the form in a browser and records them in `tasks/dwsd-fields.md` before the bookmarklet is built
 - If the page blocks bookmarklets (for example with a content security policy) or a label doesn't match, the copy buttons remain the fallback
-- The app never submits on her behalf. A server-side or scripted submit to a real portal is out of scope and needs its own spec change with an explicit consent step
+- The app never submits on the resident's behalf. A server-side or scripted submit to a real portal is out of scope and needs its own spec change with an explicit consent step
 
 ## Tech stack
 
@@ -124,7 +124,7 @@ Backend is Python + FastAPI. Pydantic models define the claim, the facts and Cla
 | Frontend | React + Vite + Tailwind | `npm run dev` on port 5173, calls the API |
 | AI | `anthropic` SDK, model `claude-sonnet-5-5` | Forced tool calls for structured output, vision for photos |
 | Live data | `tavily-python` search | Official domains only, 3 results, 15-second timeout |
-| DWSD autofill | JavaScript bookmarklet, built in the frontend | Fills the real public form in her browser, never submits |
+| DWSD autofill | JavaScript bookmarklet, built in the frontend | Fills the real public form in the resident's browser, never submits |
 | State | In-memory claim object per session | No database |
 
 **Environment (`.env`):** `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, `CLAUDE_MODEL` (default `claude-sonnet-5-5`). With no keys, the API returns Denise's demo facts.
@@ -136,7 +136,7 @@ A fixed pipeline in code, not a free-roaming agent. Each step writes to one clai
 | # | Step | Type | Input → output |
 |---|---|---|---|
 | 1 | Intake | Claude + vision | Story and photos → facts, itemized food, next missing question |
-| 2 | Gap loop | Claude | One question at a time until facts are complete or she skips |
+| 2 | Gap loop | Claude | One question at a time until facts are complete or the resident skips |
 | 3 | Rules engine | Python code, no AI | Facts → eligibility, deadlines, $ per program |
 | 4 | Verifier | Tavily + Claude, parallel | One search per eligible program → newer waivers or changes, with URLs |
 | 5 | Form filler + writer | Claude, one call | Facts + rules → SNAP and DWSD fields (filled or missing), card text, DTE letter |
@@ -180,8 +180,8 @@ If time runs short, cut in this order: DWSD bookmarklet, DWSD form, Spanish.
 
 ## Guardrails
 
-- The resident always logs in and submits herself. The app never stores portal passwords and never presses Submit on a real portal
-- The DWSD bookmarklet fills fields in her own browser and never presses Submit. Demo runs use Denise's sample data, so don't press Submit on the real form during the demo
+- The resident always logs in and submits the claim. The app never stores portal passwords and never presses Submit on a real portal
+- The DWSD bookmarklet fills fields in the resident's own browser and never presses Submit. Demo runs use Denise's sample data, so don't press Submit on the real form during the demo
 - The rules engine decides eligibility, dates and dollars. Claude never changes them
 - Every card shows its official source and the time Tavily last checked it. A live update needs a real returned URL
 - Never promise approval. Use "likely," "maybe" and "confirm with the agency"
