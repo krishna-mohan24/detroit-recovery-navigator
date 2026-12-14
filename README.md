@@ -169,6 +169,8 @@ The rules engine still decides eligibility, deadlines and dollars, and the resid
 
 Recovery Navigator is a preparation aid, not legal or financial advice, and it is not affiliated with any agency named here. Eligibility results are estimates. Always confirm with the agency, and check the deadline on the official source.
 
-## Author
+## Authors
 
-Krishna Mohan Rallabandi
+Krishna Mohan Rallabandi 
+Sai Manikanta Kasireddy 
+Rakesh Geddam 
