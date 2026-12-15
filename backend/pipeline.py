@@ -33,6 +33,17 @@ OFFICIAL_DOMAINS: dict[str, list[str]] = {
     "housing": ["detroitmi.gov"],
 }
 
+# Plain-language queries per program; program codes like "dwsd" alone match unrelated pages
+PROGRAM_QUERIES: dict[str, str] = {
+    "snap": "Michigan SNAP food replacement lost food power outage",
+    "dte": "DTE Energy outage credit storm",
+    "dwsd": "Detroit DWSD sewer backup basement flooding damage claim",
+    "cdbg_dr": "Detroit private sewer repair program backwater valve",
+    "housing": "Detroit emergency shelter housing after storm",
+}
+# Translated copies (e.g. detroitmi.gov/bn/...) repeat an English page in a language she may not read
+_TRANSLATED_URL = re.compile(r"^https?://[^/]+/(?!en/)[a-z]{2}(?:-[a-z]{2})?/", re.IGNORECASE)
+
 GAP_QUESTIONS: list[tuple[str, str]] = [
     ("address", "What is your home address?"),
     ("snap_case_number", "What is your SNAP case number, if you have one? You can skip this."),
@@ -191,20 +202,16 @@ def answer(facts: Facts, question: str, answer_text: str | None) -> tuple[Facts,
     return updated, next_question_for(updated, after=question)
 
 
-def _search_one(program: str, result: ProgramResult) -> tuple[str, dict | None]:
+def _search_one(program: str, result: ProgramResult) -> tuple[str, list[dict]]:
     client = TavilyClient()
-    query = f"{result.source_name} {program} Detroit storm disaster relief deadline waiver update"
     response = client.search(
-        query=query,
+        query=PROGRAM_QUERIES.get(program, f"Detroit {result.source_name} storm help"),
         search_depth="basic",
         max_results=3,
         include_domains=OFFICIAL_DOMAINS.get(program, []),
         timeout=15,
     )
-    for item in response.get("results", []):
-        if item.get("url"):
-            return program, item
-    return program, None
+    return program, [i for i in response.get("results", []) if i.get("url") and not _TRANSLATED_URL.match(i["url"])]
 
 
 def verify(results: list[ProgramResult]) -> list[LiveCheck]:
@@ -216,7 +223,7 @@ def verify(results: list[ProgramResult]) -> list[LiveCheck]:
     if not eligible:
         return []
 
-    found: dict[str, dict] = {}
+    found: dict[str, list[dict]] = {}
     try:
         with ThreadPoolExecutor(max_workers=len(eligible)) as pool:
             futures = {pool.submit(_search_one, r.program.value, r): r.program.value for r in eligible}
@@ -226,7 +233,7 @@ def verify(results: list[ProgramResult]) -> list[LiveCheck]:
                 except Exception:
                     continue
                 if item:
-                    found[program] = item
+                    found[program] = item  # up to 3 candidates; Claude picks the relevant one
     except Exception:
         return []
 
@@ -235,17 +242,27 @@ def verify(results: list[ProgramResult]) -> list[LiveCheck]:
 
     checked_at = datetime.now(timezone.utc)
 
+    picks: dict[str, tuple[int | None, str]] | None = None  # None = Claude unavailable
     if _has_key("ANTHROPIC_API_KEY"):
         try:
             items_text = "\n\n".join(
-                f"Program: {program}\nTitle: {item.get('title', '')}\nContent: {item.get('content', '')[:500]}"
-                for program, item in found.items()
+                f"Program: {program}\n"
+                + "\n".join(
+                    f"[{i}] {item.get('title', '')} ({item['url']})\n{item.get('content', '')[:400]}"
+                    for i, item in enumerate(items)
+                )
+                for program, items in found.items()
             )
             tool_input = _tool_call(
                 system=(
-                    "Turn each search result into one plain-language sentence about whether "
-                    "anything changed for that program (new deadline, waiver, extension). "
-                    "If nothing changed, say so plainly. Never promise approval."
+                    f"Today is {checked_at.date().isoformat()}. A Detroit resident is applying for help after a storm "
+                    "in the last two weeks. For each program, pick the ONE search result that is about that "
+                    "program's current rules, deadlines, waivers or extensions, and write one plain-language "
+                    "sentence (6th-grade level) about what it says. A waiver or deadline extension dated before "
+                    "this month was for an earlier event: say so, and never present it as applying now. "
+                    "If no result is about the program, set result to null. Never promise approval. "
+                    "Keep each sentence under 25 words. Don't tell her what amount she will get: the app "
+                    "calculates that from the official rules."
                 ),
                 content=items_text,
                 tool_name="summarize_checks",
@@ -258,32 +275,32 @@ def verify(results: list[ProgramResult]) -> list[LiveCheck]:
                                 "type": "object",
                                 "properties": {
                                     "program": {"type": "string"},
+                                    "result": {"type": ["integer", "null"], "description": "Index of the relevant result, or null"},
                                     "summary": {"type": "string"},
                                 },
-                                "required": ["program", "summary"],
+                                "required": ["program", "result", "summary"],
                             },
                         }
                     },
                     "required": ["summaries"],
                 },
             )
-            summaries = {s["program"]: s["summary"] for s in tool_input.get("summaries", [])}
+            summaries = tool_input.get("summaries", [])
+            if isinstance(summaries, str):  # without a strict schema nested JSON can arrive as a string
+                summaries = json.loads(summaries)
+            picks = {s["program"]: (s.get("result"), s.get("summary") or "") for s in summaries}
         except Exception:
-            summaries = {}
-    else:
-        summaries = {}
+            picks = None
 
     checks: list[LiveCheck] = []
-    for program, item in found.items():
-        summary = summaries.get(program) or item.get("title") or "No summary available."
-        checks.append(
-            LiveCheck(
-                program=Program(program),
-                summary=summary,
-                url=item["url"],
-                checked_at=checked_at,
-            )
-        )
+    for program, items in found.items():
+        if picks is None:  # no Claude: first official English result, its title as the summary
+            idx, summary = 0, items[0].get("title") or "No summary available."
+        else:
+            idx, summary = picks.get(program, (None, ""))
+        if not isinstance(idx, int) or not 0 <= idx < len(items) or not summary:
+            continue  # nothing relevant found: no live check rather than a misleading one
+        checks.append(LiveCheck(program=Program(program), summary=summary, url=items[idx]["url"], checked_at=checked_at))
     return checks
 
 
